@@ -267,7 +267,10 @@ class RadioLink:
         if not sender or not text:
             return
         trusted = self.manager.is_trusted(sender["pubkey"])
-        ctx = {"sender": sender, "name": name, "text": text, "word": text.lower().split()[0],
+        word = text.lower().split()[0].lstrip("!")      # commands are written !ping; by DM plain "ping" works too
+        if not word:
+            return
+        ctx = {"sender": sender, "name": name, "text": text, "word": word,
                "trusted": trusted, "snr": p.get("SNR"), "path_len": p.get("path_len"), "ts": time.time()}
         for b in self.bots:                              # the first bot that knows the command answers
             try:
@@ -280,7 +283,7 @@ class RadioLink:
                 return
         if trusted:                                      # strangers get no answer: no airtime spent on them
             words = sorted({w for b in self.bots for w in b.commands()})
-            await self.send_dm(sender["pubkey"], tr("comenzi: ", "commands: ") + " · ".join(words) if words
+            await self.send_dm(sender["pubkey"], tr("comenzi: ", "commands: ") + " ".join("!" + w for w in words) if words
                                else tr("niciun bot activ", "no bot running"), name)
 
     # ---- channel messages ----------------------------------------------------------------

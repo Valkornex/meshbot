@@ -194,8 +194,8 @@ class BaseBot:
 class Locator(BaseBot):
     TYPE = "locator"
     LABEL = ("Localizator", "Locator")
-    BLURB = ("Cere poziția membrilor și o pune pe hartă. Răspunde la ping, unde, acum.",
-             "Asks members for their position and puts it on the map. Answers ping, where, now.")
+    BLURB = ("Cere poziția membrilor și o pune pe hartă. Răspunde la !ping, !unde, !acum.",
+             "Asks members for their position and puts it on the map. Answers !ping, !where, !now.")
     DEFAULTS = {"poll_min": 15, "gap_s": 20, "ask_gps": True, "home_lat": None, "home_lon": None,
                 "cmd_ping": True, "cmd_unde": True, "cmd_acum": True, "channels": []}
 
@@ -344,8 +344,8 @@ class Locator(BaseBot):
 class Assistant(BaseBot):
     TYPE = "assistant"
     LABEL = ("Asistent", "Assistant")
-    BLURB = ("Comenzile tale: când primește un cuvânt prin DM, răspunde cu textul ales.",
-             "Your own commands: when it gets a word by DM, it answers with the text you chose.")
+    BLURB = ("Comenzile tale: când primește o comandă, de exemplu !info, răspunde cu textul ales.",
+             "Your own commands: when it gets a command such as !info, it answers with the text you chose.")
     DEFAULTS = {"audience": "grup", "cooldown_s": 10, "channels": [],
                 "commands": [{"word": "salut", "reply": "Salut, {nume}! Sunt {bot}. Ora {ora}."},
                              {"word": "info", "reply": "{membri} membri, {pe_harta} pe hartă."}]}
@@ -356,7 +356,7 @@ class Assistant(BaseBot):
     def clean(cls, s: dict) -> dict:
         cmds = []
         for c in (s.get("commands") or [])[:20]:
-            word = re.sub(r"\s+", "", str((c or {}).get("word", "")).lower())[:20]
+            word = re.sub(r"\s+", "", str((c or {}).get("word", "")).lower()).lstrip("!")[:20]   # stored without "!"
             reply = str((c or {}).get("reply", "")).strip()[:140]
             if word and reply:
                 cmds.append({"word": word, "reply": reply})

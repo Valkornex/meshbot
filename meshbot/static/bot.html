@@ -154,6 +154,9 @@
 
   .cmd { display: grid; grid-template-columns: 120px 1fr 36px; gap: 8px; align-items: start; margin-bottom: 8px; }
   .cmd .field { height: 40px; }
+  .bang { position: relative; }
+  .bang::before { content: "!"; position: absolute; left: 12px; top: 0; line-height: 40px; font-weight: 700; color: var(--ink-3); pointer-events: none; }
+  .bang .field { padding-left: 22px; }
   .cmd textarea.field { min-height: 40px; height: 40px; padding: 9px 12px; }
   .cmd .icon-btn { margin-top: 2px; }
 
@@ -617,10 +620,10 @@ function locatorForm(s) {
       <button class="btn" type="button" data-pick="home"><svg class="i"><use href="#i-map"/></svg>${T("Alege pe hartă", "Pick on the map")}</button></div>
   </div>
   <div class="group"><h4>${T("Comenzi", "Commands")}</h4>
-    <p class="hint" style="margin-top:-4px">${T("Prin DM: <b>ping</b>. Pe un canal ascultat: <b>!ping</b>.", "By DM: <b>ping</b>. On a channel it listens on: <b>!ping</b>.")}</p>
-    ${toggle("settings.cmd_ping", s.cmd_ping, "ping", T("Răspunde cu ruta și semnalul.", "Answers with the route and the signal."))}
-    ${toggle("settings.cmd_unde", s.cmd_unde, T("unde", "where"), T("Unde e fiecare membru.", "Where each member is."))}
-    ${toggle("settings.cmd_acum", s.cmd_acum, T("acum", "now"), T("Pornește imediat o rundă de căutare.", "Starts a round of lookups right away."))}
+    <p class="hint" style="margin-top:-4px">${T("Comenzile încep cu <b>!</b>, de exemplu <b>!ping</b>, prin DM sau pe un canal ascultat. Prin DM, botul le înțelege și fără <b>!</b>.", "Commands start with <b>!</b>, for example <b>!ping</b>, by DM or on a channel it listens on. By DM the bot understands them without <b>!</b> too.")}</p>
+    ${toggle("settings.cmd_ping", s.cmd_ping, "!ping", T("Răspunde cu ruta și semnalul.", "Answers with the route and the signal."))}
+    ${toggle("settings.cmd_unde", s.cmd_unde, T("!unde", "!where"), T("Unde e fiecare membru.", "Where each member is."))}
+    ${toggle("settings.cmd_acum", s.cmd_acum, T("!acum", "!now"), T("Pornește imediat o rundă de căutare.", "Starts a round of lookups right away."))}
   </div>
   ${channelsGroup(s, true)}`;
 }
@@ -633,9 +636,9 @@ function assistantForm(s) {
     ${field(T("Pauză per expeditor", "Pause per sender"), unit("settings.cooldown_s", s.cooldown_s, "sec", 'min="0" max="3600"'))}
   </div>
   <div class="group"><h4>${T("Comenzi", "Commands")}</h4>
-    <p class="hint" style="margin-top:-4px">${T("Cuvântul primit prin DM (sau cu <b>!</b> în față, pe un canal ascultat) → textul trimis înapoi. Maxim 140 de caractere.", "The word received by DM (or with <b>!</b> in front, on a channel it listens on) → the text sent back. 140 characters at most.")}</p>
+    <p class="hint" style="margin-top:-4px">${T("Comanda primită, de exemplu <b>!info</b>, prin DM sau pe un canal ascultat → textul trimis înapoi. Maxim 140 de caractere.", "The command received, for example <b>!info</b>, by DM or on a channel it listens on → the text sent back. 140 characters at most.")}</p>
     <div id="cmds">${s.commands.map((c, i) => `<div class="cmd">
-      ${input(`settings.commands.${i}.word`, c.word, `maxlength="20" placeholder="${T("cuvânt", "word")}" aria-label="${T("Cuvânt", "Word")}"`)}
+      <div class="bang">${input(`settings.commands.${i}.word`, c.word, `maxlength="20" placeholder="${T("comandă", "command")}" aria-label="${T("Comanda, fără !", "Command, without !")}"`)}</div>
       <textarea class="field" data-k="settings.commands.${i}.reply" maxlength="140" rows="1" placeholder="${T("răspuns", "reply")}" aria-label="${T("Răspuns", "Reply")}">${esc(c.reply)}</textarea>
       <button class="icon-btn" type="button" data-delcmd="${i}" aria-label="${T("Șterge comanda", "Delete the command")}"><svg class="i"><use href="#i-x"/></svg></button></div>`).join("")}</div>
     <div class="vars" style="margin-top:2px">${[...VARS.common, ...VARS.assistant].map(x => `<button type="button" data-insvar="{${x}}">{${x}}</button>`).join("")}</div>
@@ -879,11 +882,11 @@ function drawDevExtra(did, shown = {}) {
         <li>Apasă <b>Anunță-te acum</b>: radioul își trimite advertul în rețea.</li>
         <li>Pe telefon, în aplicația MeshCore, la <b>Contacte</b> apare ${radio}. Dacă nu apare în câteva minute, mai trimite un advert.</li>
         <li>Deschide contactul și permite-i <b>locația prin telemetrie</b> (Settings → Telemetry → Location, doar pentru contactele alese).</li>
-        <li>Trimite-i un DM: <b>ping</b>. Apoi adaugă telefonul pe hartă, din „Adaugă membru”.</li>`, `
+        <li>Trimite-i un DM: <b>!ping</b>. Apoi adaugă telefonul pe hartă, din „Adaugă membru”.</li>`, `
         <li>Press <b>Advertise now</b>: the radio sends its advert to the mesh.</li>
         <li>On the phone, in the MeshCore app, ${radio} shows up under <b>Contacts</b>. If it doesn't within a few minutes, send another advert.</li>
         <li>Open the contact and allow it <b>location by telemetry</b> (Settings → Telemetry → Location, for chosen contacts only).</li>
-        <li>Send it a DM: <b>ping</b>. Then add the phone to the map with “Add member”.</li>`)}</ol>
+        <li>Send it a DM: <b>!ping</b>. Then add the phone to the map with “Add member”.</li>`)}</ol>
       <div class="keybox"><code title="${T("Cheia publică a radioului", "The radio's public key")}">${esc(pk.slice(0, 16))}…${esc(pk.slice(-8))}</code>
         <button class="btn small-btn" type="button" id="copyPk">${T("Copiază cheia publică", "Copy the public key")}</button></div>
       <p class="hint">${T("Cheia publică îți arată că ai adăugat radioul potrivit: primele caractere trebuie să fie aceleași și în aplicație.", "The public key tells you that you added the right radio: the first characters must match in the app.")}</p>

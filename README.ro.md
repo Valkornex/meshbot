@@ -184,7 +184,7 @@ Apoi:
 1. Apasă **Anunță-te acum**. Radioul se anunță în rețea.
 2. Pe telefon, în aplicația MeshCore, radioul apare la **Contacte** în câteva minute. Verifică dacă primele caractere ale cheii publice sunt aceleași ca pe pagină.
 3. Deschide contactul și **permite-i locația prin telemetrie**: Settings → Telemetry → Location, doar pentru contactele alese.
-4. Trimite-i un DM: `ping`. Dacă telefonul e membru pe hartă (sau admin), botul răspunde.
+4. Trimite-i un DM: `!ping`. Dacă telefonul e membru pe hartă (sau admin), botul răspunde.
 
 ### Cine poate comanda boții
 - **Membrii hărții** și **adminii** (Boți → Acces → Admini) sunt de încredere: boții le răspund.
@@ -193,12 +193,12 @@ Apoi:
 ## Boții
 
 Toți boții se creează și se editează în pagina **Boți**. Fiecare bot are o **previzualizare** a ce ar trimite, cu datele de acum; din previzualizare nu pleacă nimic pe radio.
-Mai mulți boți pot împărți un radio; la un DM răspunde primul bot care știe comanda. Un expeditor de încredere care scrie un cuvânt necunoscut primește lista de comenzi.
+Mai mulți boți pot împărți un radio; la un DM răspunde primul bot care știe comanda. Un expeditor de încredere care scrie o comandă necunoscută primește lista de comenzi.
 
 | Bot | Ce face | Setări principale |
 |---|---|---|
-| **Localizator** | Cere poziția membrilor și o pune pe hartă. Răspunde la `ping`, `unde`, `acum`. | Cât de des (de la 10 min), pauza între membri, GPS prin telemetrie da/nu, acasă, ce comenzi, pe ce canale ascultă. |
-| **Asistent** | Comenzile tale: când primește un cuvânt, răspunde cu textul tău, care poate conține variabile. | Cui răspunde (grup / oricui), pauză per expeditor, până la 20 de comenzi a câte 140 de caractere, canale. |
+| **Localizator** | Cere poziția membrilor și o pune pe hartă. Răspunde la `!ping`, `!unde`, `!acum`. | Cât de des (de la 10 min), pauza între membri, GPS prin telemetrie da/nu, acasă, ce comenzi, pe ce canale ascultă. |
+| **Asistent** | Comenzile tale: când primește o comandă, de exemplu `!info`, răspunde cu textul tău, care poate conține variabile. | Cui răspunde (grup / oricui), pauză per expeditor, până la 20 de comenzi a câte 140 de caractere, canale. |
 | **Santinelă** | Te anunță când un membru **intră sau iese dintr-o zonă**, ori **nu mai e auzit** de ceva vreme. | Ce membri, tăcere după N minute (de la 15), zona pe hartă cu rază, intrare / ieșire / amândouă, mesajele, unde trimite (canal și/sau DM-uri). |
 | **Mesaj programat** | Trimite un mesaj la o oră fixă, în zilele alese. | Ora, zilele, textul, unde trimite. |
 
@@ -224,13 +224,16 @@ De acolo poți:
 
 ## Comenzi și variabile
 
-**Comenzile Localizatorului** (prin DM, sau cu `!` în față pe un canal ascultat). Merg în ambele limbi:
+**Comenzile încep cu `!`**, prin DM sau pe un canal pe care botul ascultă. Prin DM, botul le înțelege și fără `!`;
+pe canal, `!` e obligatoriu. Merg în ambele limbi.
+
+**Comenzile Localizatorului:**
 
 | Comandă | Răspuns |
 |---|---|
-| `ping` (`p`) | `pong` cu ruta (direct, câte hop-uri) și semnalul (SNR) |
-| `unde` / `where` | fiecare membru: unde e și acum câte minute |
-| `acum` / `now` | pornește imediat o rundă de cereri de poziție |
+| `!ping` (`!p`) | `pong` cu ruta (direct, câte hop-uri) și semnalul (SNR) |
+| `!unde` / `!where` | fiecare membru: unde e și acum câte minute |
+| `!acum` / `!now` | pornește imediat o rundă de cereri de poziție |
 
 **Variabile** pentru textele Asistentului, Santinelei și Mesajului programat. Numele în română și în engleză înseamnă același lucru:
 
@@ -308,7 +311,7 @@ sudo userdel meshbot
 | **Radioul WiFi nu e găsit** | Verifică IP-ul în router (dă-i unul fix), că PC-ul e în aceeași rețea și portul (de obicei 5000). |
 | **Un membru nu primește niciodată poziție GPS** | Pe dispozitivul lui: are fix GPS, și e permisă locația pentru contactul botului (Settings → Telemetry → Location)? E membru pe hartă? Jurnalul spune „a răspuns, dar nu trimite locația” sau „nu a răspuns”. |
 | **Un membru are un cerc mare punctat** | Poziția e estimată după repetorul prin care e auzit, nu din GPS. |
-| **Botul nu răspunde pe canal** | Mesajul trebuie să înceapă cu `!`; botul trebuie să asculte pe canalul ăla; Localizatorul răspunde doar pe canale private; cel mult un răspuns la 30 de secunde. |
+| **Botul nu răspunde pe canal** | Mesajul trebuie să înceapă cu `!`, de exemplu `!ping`; botul trebuie să asculte pe canalul ăla; Localizatorul răspunde doar pe canale private; cel mult un răspuns la 30 de secunde. |
 | **Te-a delogat după ce ai testat altă copie** | Browserul ține login-ul pe adresă, nu pe port: două MeshBot pe aceeași adresă îl împart. Intră din nou. |
 | **Nu deschizi pagina de pe telefon** | Pune `web_host` pe `0.0.0.0` (vezi [Configurare](#configurare)) și permite portul în firewall. |
 

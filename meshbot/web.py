@@ -447,12 +447,12 @@ async def preview(p: Preview):
     first = members[0]["label"] if members else sample
     out = []
     if p.type == "locator":
-        out = [{"when": "ping", "k": "ping", "text": tr("pong · direct, fără repetoare · SNR 9.5", "pong · direct, no repeaters · SNR 9.5")},
-               {"when": tr("unde", "where"), "k": "unde", "text": vals["unde"]},
-               {"when": tr("acum", "now"), "k": "acum", "text": tr("ok, îi caut acum pe toți", "ok, looking for everyone now")}]
+        out = [{"when": "!ping", "k": "ping", "text": tr("pong · direct, fără repetoare · SNR 9.5", "pong · direct, no repeaters · SNR 9.5")},
+               {"when": tr("!unde", "!where"), "k": "unde", "text": vals["unde"]},
+               {"when": tr("!acum", "!now"), "k": "acum", "text": tr("ok, îi caut acum pe toți", "ok, looking for everyone now")}]
         out = [{"when": o["when"], "text": o["text"]} for o in out if s.get("cmd_" + o["k"])]
     elif p.type == "assistant":
-        out = [{"when": c["word"], "text": render(c["reply"], vals)[:140]} for c in s["commands"]]
+        out = [{"when": "!" + c["word"], "text": render(c["reply"], vals)[:140]} for c in s["commands"]]
     elif p.type == "sentinel":
         v = values(now, vals["membri"], vals["pe_harta"], vals["unde"], p.name, membru=first, zona=s["zone_name"],
                    minute=s["silent_min"])

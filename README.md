@@ -184,7 +184,7 @@ On the **Bots** page, open the radio. When it's connected:
 1. Press **Advertise now**. The radio announces itself to the mesh.
 2. On the phone, in the MeshCore app, the radio shows up under **Contacts** within a few minutes. Check that the first characters of its public key match the ones on the page.
 3. Open the contact and **allow it location by telemetry**: Settings → Telemetry → Location, for chosen contacts only.
-4. Send it a DM: `ping`. If the phone is a map member (or an admin), the bot answers.
+4. Send it a DM: `!ping`. If the phone is a map member (or an admin), the bot answers.
 
 ### Who may command the bots
 - **Map members** and **admins** (Bots → Access → Admins) are trusted: the bots answer them.
@@ -193,12 +193,12 @@ On the **Bots** page, open the radio. When it's connected:
 ## Bots
 
 All bots are created and edited on the **Bots** page. Every bot has a **preview** of what it would send, built with today's data; nothing goes on the air from the preview.
-Several bots can share one radio; a DM is answered by the first bot that knows the command. A trusted sender who writes an unknown word gets the list of commands.
+Several bots can share one radio; a DM is answered by the first bot that knows the command. A trusted sender who writes an unknown command gets the list of commands.
 
 | Bot | What it does | Main settings |
 |---|---|---|
-| **Locator** | Asks members for their position and puts it on the map. Answers `ping`, `where`, `now`. | How often (from 10 min), pause between members, GPS by telemetry on/off, home, which commands, channels it listens on. |
-| **Assistant** | Your own commands: when it gets a word, it answers with your text, which can include placeholders. | Who it answers (group / anyone), pause per sender, up to 20 commands of 140 characters, channels. |
+| **Locator** | Asks members for their position and puts it on the map. Answers `!ping`, `!where`, `!now`. | How often (from 10 min), pause between members, GPS by telemetry on/off, home, which commands, channels it listens on. |
+| **Assistant** | Your own commands: when it gets a command such as `!info`, it answers with your text, which can include placeholders. | Who it answers (group / anyone), pause per sender, up to 20 commands of 140 characters, channels. |
 | **Sentinel** | Warns you when a member **enters or leaves an area**, or has **not been heard** for a while. | Which members, silence after N minutes (from 15), area on the map with radius, enter / exit / both, messages, where to send (channel and/or DMs). |
 | **Scheduled message** | Sends a message at a set time, on chosen days. | Time, days, text, where to send. |
 
@@ -224,13 +224,16 @@ From there you can:
 
 ## Commands and placeholders
 
-**Locator commands** (by DM, or with `!` in front on a channel the bot listens on). Both languages work:
+**Commands start with `!`**, by DM or on a channel the bot listens on. By DM the bot also understands them without `!`
+(handy for older habits); on a channel the `!` is required. Both languages work.
+
+**Locator commands:**
 
 | Command | Answer |
 |---|---|
-| `ping` (`p`) | `pong` with the route (direct, number of hops) and the signal (SNR) |
-| `where` / `unde` | each member: where they are and how many minutes ago |
-| `now` / `acum` | starts a round of position requests right away |
+| `!ping` (`!p`) | `pong` with the route (direct, number of hops) and the signal (SNR) |
+| `!where` / `!unde` | each member: where they are and how many minutes ago |
+| `!now` / `!acum` | starts a round of position requests right away |
 
 **Placeholders** for Assistant, Sentinel and Scheduled message texts. English and Romanian names mean the same thing:
 
@@ -308,7 +311,7 @@ sudo userdel meshbot
 | **WiFi radio unreachable** | Check its IP in your router (give it a fixed one), that the computer is on the same network, and the port (usually 5000). |
 | **A member never gets a GPS position** | On that device: does it have a GPS fix, and is location allowed for the bot's contact (Settings → Telemetry → Location)? Is it a map member? The log says "answered, but does not share its location" or "did not answer". |
 | **A member shows a big dotted circle** | That position is estimated from the repeater it is heard through, not GPS. |
-| **The bot doesn't answer on a channel** | The message must start with `!`; the bot must listen on that channel; the Locator answers only on private channels; at most one reply in 30 seconds. |
+| **The bot doesn't answer on a channel** | The message must start with `!`, for example `!ping`; the bot must listen on that channel; the Locator answers only on private channels; at most one reply in 30 seconds. |
 | **Logged out after testing another copy** | Browsers keep the login per address, not per port: two MeshBots on the same address share it. Log in again. |
 | **Can't open the page from the phone** | Set `web_host` to `0.0.0.0` (see [Configuration](#configuration)) and allow the port through the firewall. |
 

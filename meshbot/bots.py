@@ -37,6 +37,18 @@ def _keys(v) -> list[str]:
     return [k.lower() for k in (v or []) if isinstance(k, str) and re.fullmatch(r"[0-9a-fA-F]{64}", k)][:20]
 
 
+def _chans(v) -> list[int]:
+    out = []
+    for x in v or []:
+        try:
+            x = int(x)
+        except (TypeError, ValueError):
+            continue
+        if 0 <= x < 40 and x not in out:
+            out.append(x)
+    return out[:8]
+
+
 def _chan(v):
     try:
         return None if v in (None, "", "null") else max(0, min(7, int(v)))
@@ -112,6 +124,9 @@ class BaseBot:
     async def on_dm(self, ctx: dict) -> str | None:
         return None
 
+    async def on_channel(self, ctx: dict) -> str | None:   # ctx["word"] is the command without "!"
+        return None
+
     async def on_heard(self, pubkey: str | None) -> None:
         return
 
@@ -151,7 +166,7 @@ class Locator(BaseBot):
     LABEL = "Localizator"
     BLURB = "Cere poziția membrilor și o pune pe hartă. Răspunde la ping, unde, acum."
     DEFAULTS = {"poll_min": 15, "gap_s": 20, "ask_gps": True, "home_lat": None, "home_lon": None,
-                "cmd_ping": True, "cmd_unde": True, "cmd_acum": True}
+                "cmd_ping": True, "cmd_unde": True, "cmd_acum": True, "channels": []}
 
     @classmethod
     def clean(cls, s: dict) -> dict:
@@ -168,7 +183,7 @@ class Locator(BaseBot):
                 "ask_gps": bool(s.get("ask_gps", True)),
                 "home_lat": coord(s.get("home_lat"), 90), "home_lon": coord(s.get("home_lon"), 180),
                 "cmd_ping": bool(s.get("cmd_ping", True)), "cmd_unde": bool(s.get("cmd_unde", True)),
-                "cmd_acum": bool(s.get("cmd_acum", True))}
+                "cmd_acum": bool(s.get("cmd_acum", True)), "channels": _chans(s.get("channels"))}
 
     def __init__(self, *a) -> None:
         super().__init__(*a)
@@ -273,13 +288,29 @@ class Locator(BaseBot):
             return "ok, îi caut acum pe toți"
         return None
 
+    async def on_channel(self, ctx: dict) -> str | None:
+        # Positions are private: only on a private channel, where only the group holds the key.
+        if not ctx["trusted"] or not self._allow():
+            return None
+        w, s = ctx["word"], self.settings
+        if w in ("ping", "p") and s["cmd_ping"]:
+            plen, snr = ctx["path_len"], ctx["snr"]
+            hops = "direct" if plen in (0, None) else ("rută directă" if plen == 255 else f"{plen} hop(uri)")
+            return f"pong {ctx['name']} · {hops}" + (f" · SNR {snr:.1f}" if snr is not None else "")
+        if w in ("unde", "where", "loc") and s["cmd_unde"]:
+            return self.manager.where_summary()
+        if w in ("acum", "now") and s["cmd_acum"]:
+            self.poll_now()
+            return "ok, îi caut acum pe toți"
+        return None
+
 
 # ---- Asistent ------------------------------------------------------------------------------
 class Assistant(BaseBot):
     TYPE = "assistant"
     LABEL = "Asistent"
     BLURB = "Comenzile tale: când primește un cuvânt prin DM, răspunde cu textul ales."
-    DEFAULTS = {"audience": "grup", "cooldown_s": 10,
+    DEFAULTS = {"audience": "grup", "cooldown_s": 10, "channels": [],
                 "commands": [{"word": "salut", "reply": "Salut, {nume}! Sunt {bot}. Ora {ora}."},
                              {"word": "info", "reply": "{membri} membri, {pe_harta} pe hartă."}]}
 
@@ -292,7 +323,8 @@ class Assistant(BaseBot):
             if word and reply:
                 cmds.append({"word": word, "reply": reply})
         return {"audience": "oricine" if s.get("audience") == "oricine" else "grup",
-                "cooldown_s": _clip(s.get("cooldown_s"), 0, 3600, 10), "commands": cmds}
+                "cooldown_s": _clip(s.get("cooldown_s"), 0, 3600, 10), "commands": cmds,
+                "channels": _chans(s.get("channels"))}
 
     def __init__(self, *a) -> None:
         super().__init__(*a)
@@ -300,6 +332,12 @@ class Assistant(BaseBot):
 
     def commands(self) -> list[str]:
         return [c["word"] for c in self.settings["commands"]]
+
+    def _vals(self, ctx: dict) -> dict:
+        v = {**self.values(), "nume": ctx["name"], "snr": f"{ctx['snr']:.1f}" if ctx["snr"] is not None else "?"}
+        if not ctx["trusted"]:
+            v["unde"] = "pozițiile sunt private"     # strangers and open channels never see the group's positions
+        return v
 
     async def on_dm(self, ctx: dict) -> str | None:
         if self.settings["audience"] == "grup" and not ctx["trusted"]:
@@ -311,8 +349,16 @@ class Assistant(BaseBot):
         if time.time() - self._last.get(key, 0) < self.settings["cooldown_s"] or not self._allow():
             return None
         self._last[key] = time.time()
-        return render(cmd["reply"], {**self.values(), "nume": ctx["name"],
-                                     "snr": f"{ctx['snr']:.1f}" if ctx["snr"] is not None else "?"})
+        return render(cmd["reply"], self._vals(ctx))
+
+    async def on_channel(self, ctx: dict) -> str | None:
+        # On # and public channels anyone can write, so "grup" answers only on private channels.
+        if self.settings["audience"] == "grup" and not ctx["trusted"]:
+            return None
+        cmd = next((c for c in self.settings["commands"] if c["word"] == ctx["word"]), None)
+        if not cmd or not self._allow():
+            return None
+        return render(cmd["reply"], self._vals(ctx))
 
 
 # ---- Santinelă -----------------------------------------------------------------------------

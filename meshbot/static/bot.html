@@ -180,6 +180,22 @@
   .note { display: flex; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.6); border: 1px solid var(--hair); font-size: 12.5px; color: var(--ink-2); margin-bottom: 10px; }
   .note svg { color: var(--ink-3); margin-top: 1px; }
 
+  /* channels & phone guide */
+  .chan { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--hair); }
+  .chan:first-of-type { border-top: 0; }
+  .chan b { font-size: 14px; font-weight: 700; }
+  .chan small { display: block; color: var(--ink-3); font-size: 12px; font-weight: 500; }
+  .chan .acts { display: flex; gap: 6px; align-items: center; }
+  .kind { display: inline-flex; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-left: 6px; vertical-align: 1px;
+          background: var(--ink); color: #fff; }
+  .kind.open { background: rgba(180,83,9,.12); color: var(--warn); }
+  .keybox { display: flex; gap: 8px; align-items: center; margin: 6px 0 4px; padding: 8px 8px 8px 12px; border-radius: 12px; background: #fff; border: 1px solid var(--hair); }
+  .keybox code { flex: 1; min-width: 0; font: 600 12.5px ui-monospace, "Cascadia Mono", monospace; overflow-wrap: anywhere; }
+  .steps-list { margin: 4px 0 12px; padding-left: 20px; color: var(--ink-2); font-size: 13px; }
+  .steps-list li { margin-bottom: 6px; }
+  .chip[disabled] { opacity: .45; cursor: not-allowed; }
+  .small-btn { height: 32px; padding: 0 12px; font-size: 12.5px; }
+
   /* auth */
   #gate { top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(400px, calc(100vw - 32px)); padding: 26px 24px 22px; z-index: 900; }
   #gate h2 { margin: 14px 0 4px; font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
@@ -581,11 +597,13 @@ function locatorForm(s) {
       ${field("Longitudine", input("settings.home_lon", s.home_lon, 'data-kind="coord" inputmode="decimal"'))}
       <button class="btn" type="button" data-pick="home"><svg class="i"><use href="#i-map"/></svg>Alege pe hartă</button></div>
   </div>
-  <div class="group"><h4>Comenzi prin DM</h4>
+  <div class="group"><h4>Comenzi</h4>
+    <p class="hint" style="margin-top:-4px">Prin DM: <b>ping</b>. Pe un canal ascultat: <b>!ping</b>.</p>
     ${toggle("settings.cmd_ping", s.cmd_ping, "ping", "Răspunde cu ruta și semnalul.")}
     ${toggle("settings.cmd_unde", s.cmd_unde, "unde", "Unde e fiecare membru.")}
     ${toggle("settings.cmd_acum", s.cmd_acum, "acum", "Pornește imediat o rundă de căutare.")}
-  </div>`;
+  </div>
+  ${channelsGroup(s, true)}`;
 }
 
 /* --- Asistent --- */
@@ -596,13 +614,31 @@ function assistantForm(s) {
     ${field("Pauză per expeditor", unit("settings.cooldown_s", s.cooldown_s, "sec", 'min="0" max="3600"'))}
   </div>
   <div class="group"><h4>Comenzi</h4>
-    <p class="hint" style="margin-top:-4px">Cuvântul primit prin DM → textul trimis înapoi. Maxim 140 de caractere.</p>
+    <p class="hint" style="margin-top:-4px">Cuvântul primit prin DM (sau cu <b>!</b> în față, pe un canal ascultat) → textul trimis înapoi. Maxim 140 de caractere.</p>
     <div id="cmds">${s.commands.map((c, i) => `<div class="cmd">
       ${input(`settings.commands.${i}.word`, c.word, 'maxlength="20" placeholder="cuvânt" aria-label="Cuvânt"')}
       <textarea class="field" data-k="settings.commands.${i}.reply" maxlength="140" rows="1" placeholder="răspuns" aria-label="Răspuns">${esc(c.reply)}</textarea>
       <button class="icon-btn" type="button" data-delcmd="${i}" aria-label="Șterge comanda"><svg class="i"><use href="#i-x"/></svg></button></div>`).join("")}</div>
     <div class="vars" style="margin-top:2px">${[...VARS.common, ...VARS.assistant].map(x => `<button type="button" data-insvar="{${x}}">{${x}}</button>`).join("")}</div>
     <button class="btn" type="button" id="addCmd" ${s.commands.length >= 20 ? "disabled" : ""}><svg class="i"><use href="#i-plus"/></svg>Comandă</button>
+  </div>
+  ${channelsGroup(s, false)}`;
+}
+
+/* --- shared: channels a bot listens on --- */
+const KIND = { private: "privat", hashtag: "deschis", public: "public" };
+function channelsGroup(s, privateOnly) {
+  const sel = s.channels || [];
+  const open = channels.list.filter(c => c.kind !== "private" && sel.includes(c.idx));
+  return `<div class="group"><h4>Ascultă pe canale</h4>
+    <p class="hint" style="margin-top:-4px">Pe canal, botul răspunde doar la mesajele care încep cu <b>!</b> (de exemplu <b>!ping</b>), cel mult o dată la 30 de secunde. Răspunsul îl văd toți din canal.</p>
+    ${!edit.draft.device_id ? `<p class="hint">Alege întâi radioul.</p>` : !channels.connected ? `<p class="hint">Radioul nu e conectat acum; canalele apar când se conectează.</p>` :
+      !channels.list.length ? `<p class="hint">Radioul nu are canale. Le adaugi din pagina radioului.</p>` : `
+    <div class="chips">${channels.list.map(c => { const blocked = privateOnly && c.kind !== "private";
+      return `<button type="button" class="chip" data-chan="${c.idx}" aria-pressed="${sel.includes(c.idx)}" ${blocked ? "disabled" : ""}
+        title="${blocked ? "Pozițiile se dau doar pe canale private" : ""}">${esc(c.name)}<span class="kind ${c.kind === "private" ? "" : "open"}">${KIND[c.kind]}</span></button>`; }).join("")}</div>
+    ${privateOnly ? `<p class="hint">Localizatorul răspunde doar pe canale private: pe cele deschise oricine ar afla unde sunt membrii.</p>` : ""}
+    ${open.length ? `<p class="hint warn">${open.map(c => esc(c.name)).join(", ")}: canal deschis. Oricine poate scrie acolo și se poate da drept altcineva, iar fiecare răspuns ocupă rețeaua pentru toți. ${s.audience === "grup" ? "Cu „Doar grupului”, botul nu va răspunde acolo." : "{unde} nu arată pozițiile acolo."}</p>` : ""}`}
   </div>`;
 }
 
@@ -688,6 +724,9 @@ function wireExtra() {
     body.querySelectorAll("[data-day]").forEach(b => b.onclick = () => {
       const i = +b.dataset.day; s.days = s.days.includes(i) ? s.days.filter(x => x !== i) : [...s.days, i].sort(); renderBotBody(); });
   }
+  body.querySelectorAll("[data-chan]").forEach(b => b.onclick = () => {
+    const i = +b.dataset.chan; s.channels = s.channels || [];
+    s.channels = s.channels.includes(i) ? s.channels.filter(x => x !== i) : [...s.channels, i]; renderBotBody(); });
   if ($("chanSel")) $("chanSel").onchange = e => { s.notify_channel = e.target.value === "" ? null : +e.target.value; renderBotBody(); };
   if ($("dmSearch")) {
     const show = () => {
@@ -763,8 +802,10 @@ function renderDevice() {
     ${d.id ? `<div class="group"><h4>Boți pe radioul ăsta</h4>${bots.length ? bots.map(b => `<button class="row" data-gobot="${b.id}">
       <span class="glyph ${b.enabled ? "" : "off"}"><svg class="i"><use href="#t-${esc(b.type)}"/></svg></span>
       <span style="min-width:0"><span class="r-name">${esc(b.name)}</span><span class="r-meta">${esc(b.label)}${b.enabled ? "" : " · oprit"}</span></span><span></span></button>`).join("")
-      : `<p class="hint" style="margin:0">Niciunul. Un radio se conectează doar când are cel puțin un bot pornit.</p>`}</div>` : ""}`,
+      : `<p class="hint" style="margin:0">Niciunul. Un radio se conectează doar când are cel puțin un bot pornit.</p>`}</div>
+    <div id="devExtra"><div class="group"><p class="hint" style="margin:0">Citesc canalele radioului…</p></div></div>` : ""}`,
     footer(!!d.id, d.id ? "Salvează" : "Adaugă radioul"));
+  if (d.id) loadDevExtra(d.id);
   wireInputs();
   $("edBody").addEventListener("click", e => {
     const s = e.target.closest("[data-seg]"); if (s) renderDevice();
@@ -788,6 +829,92 @@ function renderDevice() {
     toast(`${d.name} a fost șters; boții lui au rămas fără radio`); closeEditor(); loadOverview();
   });
   if ($("edDel") && bots.length) $("edAsk").querySelector(".ask").textContent = `Boții lui (${bots.length}) rămân fără radio. Sigur?`;
+}
+
+/* --- radio: phone guide and channels --- */
+let devChan = { mode: "new", name: "", key: "" }, devInfo = null;
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+  toast("Copiat");
+}
+async function loadDevExtra(did) {
+  try { devInfo = await api(`/api/admin/devices/${did}/channels`); } catch { devInfo = { connected: false, channels: [] }; }
+  if (edit?.kind === "device" && edit.draft.id === did) drawDevExtra(did);
+}
+function drawDevExtra(did, shown = {}) {
+  const box = $("devExtra"); if (!box) return;
+  const i = devInfo;
+  if (!i.connected) {
+    box.innerHTML = `<div class="group"><h4>Pe telefon și canale</h4><p class="hint" style="margin:0">Radioul nu e conectat acum. Pornește un bot pe el; când se conectează, aici apar advertul, ghidul pentru telefon și canalele.</p></div>`;
+    return;
+  }
+  const pk = i.pubkey || "";
+  box.innerHTML = `<div class="group"><h4>Adaugă botul pe telefon</h4>
+      <ol class="steps-list">
+        <li>Apasă <b>Anunță-te acum</b>: radioul își trimite advertul în rețea.</li>
+        <li>Pe telefon, în aplicația MeshCore, la <b>Contacte</b> apare <b>${esc(i.radio || "radioul")}</b>. Dacă nu apare în câteva minute, mai trimite un advert.</li>
+        <li>Deschide contactul și permite-i <b>locația prin telemetrie</b> (Settings → Telemetry → Location, doar pentru contactele alese).</li>
+        <li>Trimite-i un DM: <b>ping</b>. Apoi adaugă telefonul pe hartă, din „Adaugă membru”.</li></ol>
+      <div class="keybox"><code title="Cheia publică a radioului">${esc(pk.slice(0, 16))}…${esc(pk.slice(-8))}</code>
+        <button class="btn small-btn" type="button" id="copyPk">Copiază cheia publică</button></div>
+      <p class="hint">Cheia publică îți arată că ai adăugat radioul potrivit: primele caractere trebuie să fie aceleași și în aplicație.</p>
+      <button class="btn dark" type="button" id="advert"><svg class="i"><use href="#i-signal"/></svg>Anunță-te acum</button>
+    </div>
+    <div class="group"><h4>Canale pe radio</h4>
+      ${i.channels.map(c => `<div class="chan"><span><b>${esc(c.name)}</b><span class="kind ${c.kind === "private" ? "" : "open"}">${KIND[c.kind]}</span>
+          <small>${c.listeners.length ? "ascultă: " + c.listeners.map(esc).join(", ") : "niciun bot nu ascultă aici"}</small>
+          ${shown[c.idx] ? `<span class="keybox"><code>${esc(shown[c.idx])}</code><button class="btn small-btn" type="button" data-copy="${esc(shown[c.idx])}">Copiază</button></span>` : ""}</span>
+        <span class="acts">${c.kind === "private" && !shown[c.idx] ? `<button class="btn small-btn" type="button" data-showkey="${c.idx}">Cheia</button>` : ""}
+          <span data-ask="${c.idx}" hidden><button class="btn small-btn" type="button" data-no="${c.idx}">Nu</button><button class="btn small-btn solid-bad" type="button" data-yes="${c.idx}">Șterge</button></span>
+          <button class="icon-btn" type="button" data-delchan="${c.idx}" aria-label="Șterge canalul ${esc(c.name)}"><svg class="i"><use href="#i-trash"/></svg></button></span></div>`).join("")
+        || `<p class="hint">Niciun canal.</p>`}
+      <div style="margin-top:14px">
+        <div class="seg" role="group" aria-label="Fel de canal">
+          ${[["new", "Privat nou"], ["join", "Privat existent"], ["hashtag", "Canal #"]].map(([v, l]) => `<button type="button" data-cm="${v}" aria-pressed="${devChan.mode === v}">${l}</button>`).join("")}</div>
+        <p class="hint">${devChan.mode === "new" ? "Pentru grupul tău: generez o cheie nouă, pe care o dai membrilor ca să intre în canal." :
+          devChan.mode === "join" ? "Grupul are deja un canal privat: scrie numele lui și lipește cheia (32 de caractere)." :
+          "Canal deschis: cheia se calculează din nume, deci oricine îl știe poate intra. Numele începe cu #."}</p>
+        <label class="f"><span>Nume</span><input class="field" id="chName" maxlength="31" placeholder="${devChan.mode === "hashtag" ? "#bucuresti" : "familia"}" value="${esc(devChan.name)}"></label>
+        ${devChan.mode === "join" ? `<label class="f"><span>Cheia</span><input class="field" id="chKey" placeholder="32 de caractere 0-9 a-f" value="${esc(devChan.key)}" autocomplete="off" spellcheck="false"></label>` : ""}
+        <button class="btn" type="button" id="addChan"><svg class="i"><use href="#i-plus"/></svg>Adaugă canalul</button>
+      </div>
+    </div>`;
+  $("copyPk").onclick = () => copyText(pk);
+  $("advert").onclick = async () => {
+    const b = $("advert"); b.disabled = true;
+    try { await api(`/api/admin/devices/${did}/advert`, { method: "POST" }); toast("Advert trimis. Pe telefon, botul apare la Contacte în câteva minute."); }
+    catch (err) { if (err.message !== "auth") toast(err.message, true); }
+    setTimeout(() => { if ($("advert")) $("advert").disabled = false; }, 30000);     // adverts flood the mesh: not more than one in 30 s
+  };
+  box.querySelectorAll("[data-cm]").forEach(b => b.onclick = () => { devChan.mode = b.dataset.cm; devChan.name = $("chName").value;
+    if (devChan.mode === "hashtag" && devChan.name && !devChan.name.startsWith("#")) devChan.name = "#" + devChan.name;
+    drawDevExtra(did, shown); });
+  box.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => copyText(b.dataset.copy));
+  box.querySelectorAll("[data-showkey]").forEach(b => b.onclick = async () => {
+    try { const r = await api(`/api/admin/devices/${did}/channels/${b.dataset.showkey}/key`); drawDevExtra(did, { ...shown, [b.dataset.showkey]: r.key }); }
+    catch (err) { if (err.message !== "auth") toast(err.message, true); } });
+  box.querySelectorAll("[data-delchan]").forEach(b => b.onclick = () => { b.hidden = true; box.querySelector(`[data-ask="${b.dataset.delchan}"]`).hidden = false; });
+  box.querySelectorAll("[data-no]").forEach(b => b.onclick = () => drawDevExtra(did, shown));
+  box.querySelectorAll("[data-yes]").forEach(b => b.onclick = async () => {
+    try { await api(`/api/admin/devices/${did}/channels/${b.dataset.yes}`, { method: "DELETE" }); toast("Canalul a fost șters de pe radio"); await loadOverview(); loadDevExtra(did); }
+    catch (err) { if (err.message !== "auth") toast(err.message, true); } });
+  $("addChan").onclick = async () => {
+    let name = $("chName").value.trim();
+    if (devChan.mode === "hashtag" && name && !name.startsWith("#")) name = "#" + name;
+    if (devChan.mode !== "hashtag" && name.startsWith("#")) { toast("Un canal privat nu începe cu #", true); return; }
+    const key = devChan.mode === "join" ? $("chKey").value.trim() : null;
+    if (devChan.mode === "join" && !key) { toast("Lipește cheia canalului", true); return; }
+    $("addChan").disabled = true;
+    try {
+      const r = await api(`/api/admin/devices/${did}/channels`, { method: "POST", body: { name, key } });
+      devChan = { mode: devChan.mode, name: "", key: "" };
+      toast(`Canalul ${r.name} e pe radio`);
+      devInfo = await api(`/api/admin/devices/${did}/channels`);
+      channels = { did: null, list: [], connected: false };          // bot editors reload the list
+      drawDevExtra(did, r.key ? { ...shown, [r.idx]: r.key } : shown);
+    } catch (err) { if (err.message !== "auth") toast(err.message, true); if ($("addChan")) $("addChan").disabled = false; }
+  };
 }
 
 /* ================= admins ================= */

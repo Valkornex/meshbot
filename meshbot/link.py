@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
+import re
+import secrets
 import time
 from typing import TYPE_CHECKING, Any
 
@@ -13,6 +16,19 @@ if TYPE_CHECKING:
     from .manager import Manager
 
 log = logging.getLogger("meshbot")
+
+PUBLIC_KEY = bytes.fromhex("8b3387e9c5cdea6ac9e5edbaa115cd72")   # MeshCore's well-known Public channel
+MAX_CHANNELS = 40
+CHANNEL_GAP_S = 30          # at most one bot reply per channel every 30 s: every reply floods the mesh
+
+
+def channel_kind(name: str, secret: bytes) -> str:
+    """private: random key shared by hand · hashtag: key derived from the name, anyone can join · public."""
+    if secret == PUBLIC_KEY:
+        return "public"
+    if name.startswith("#") or secret == hashlib.sha256(name.encode()).digest()[:16]:
+        return "hashtag"
+    return "private"
 
 
 class RadioLink:
@@ -27,6 +43,8 @@ class RadioLink:
         self.error: str | None = None
         self._task: asyncio.Task | None = None
         self._channels: list[dict] | None = None
+        self._secrets: dict[int, bytes] = {}
+        self._chan_last: dict[int, float] = {}
 
     @property
     def name(self) -> str:
@@ -86,6 +104,7 @@ class RadioLink:
 
         await self.sync_contacts()
         mc.subscribe(EventType.CONTACT_MSG_RECV, self._on_dm)
+        mc.subscribe(EventType.CHANNEL_MSG_RECV, self._on_channel)
         mc.subscribe(EventType.ADVERTISEMENT, self._on_heard)
         mc.subscribe(EventType.PATH_UPDATE, self._on_heard)
         mc.subscribe(EventType.NEW_CONTACT, self._on_heard)
@@ -136,21 +155,80 @@ class RadioLink:
                 log.warning("%s on_heard: %s", b.name, exc)
 
     # ---- channels ------------------------------------------------------------------------
-    async def channels(self) -> list[dict]:
-        """Names of the radio's channels. Secrets never leave this process."""
+    async def channels(self, fresh: bool = False) -> list[dict]:
+        """The radio's channels: index, name, kind. Keys stay in this process unless asked for one by one."""
         if not self.mc or not self.connected:
             return []
-        if self._channels is None:
+        if self._channels is None or fresh:
             out = []
-            for idx in range(8):
-                res = await self.mc.commands.get_channel(idx)
+            for idx in range(MAX_CHANNELS):
+                res = None
+                for attempt in range(3 if idx == 0 else 1):  # busy right after connecting: slot 0 always exists
+                    res = await self.mc.commands.get_channel(idx)
+                    if res.type != EventType.ERROR:
+                        break
+                    await asyncio.sleep(1.5)
                 if res.type == EventType.ERROR:
+                    if idx == 0:
+                        log.warning("%s: get_channel failed: %s", self.name, res.payload)
+                        return []                            # nothing cached: the next call tries again
                     break
-                name = (res.payload or {}).get("channel_name") or ""
-                if name:
-                    out.append({"idx": idx, "name": name})
+                self._slots = idx + 1
+                p = res.payload or {}
+                name, secret = p.get("channel_name") or "", p.get("channel_secret") or b""
+                if name and any(secret):
+                    self._secrets[idx] = secret
+                    out.append({"idx": idx, "name": name, "kind": channel_kind(name, secret)})
             self._channels = out
         return self._channels
+
+    def channel(self, idx: int) -> dict | None:
+        return next((c for c in self._channels or [] if c["idx"] == idx), None)
+
+    def channel_key(self, idx: int) -> str | None:
+        c = self.channel(idx)
+        return self._secrets[idx].hex() if c and c["kind"] == "private" else None
+
+    async def add_channel(self, name: str, secret: bytes | None) -> dict:
+        """Writes a channel into the first free slot. secret None: a new random private key."""
+        assert self.mc
+        chans = await self.channels(fresh=True)
+        if any(c["name"].lower() == name.lower() for c in chans):
+            raise ValueError(f"canalul {name} e deja pe radio")
+        used = {c["idx"] for c in chans}
+        free = next((i for i in range(getattr(self, "_slots", 8) or 8) if i not in used), None)
+        if free is None:
+            raise ValueError("radioul nu mai are locuri libere pentru canale")
+        if name.startswith("#"):
+            secret = hashlib.sha256(name.encode()).digest()[:16]
+        elif secret is None:
+            secret = secrets.token_bytes(16)
+        res = await self.mc.commands.set_channel(free, name, secret)
+        if res.type == EventType.ERROR:
+            raise ValueError(f"radioul a refuzat canalul: {res.payload}")
+        await self.channels(fresh=True)
+        await self.note(f"canal adăugat pe {self.name}: {name}")
+        return {"idx": free, "name": name, "kind": channel_kind(name, secret),
+                "key": secret.hex() if channel_kind(name, secret) == "private" else None}
+
+    async def remove_channel(self, idx: int) -> None:
+        assert self.mc
+        c = self.channel(idx)
+        res = await self.mc.commands.set_channel(idx, "", bytes(16))
+        if res.type == EventType.ERROR:
+            raise ValueError(f"radioul a refuzat: {res.payload}")
+        self._secrets.pop(idx, None)
+        await self.channels(fresh=True)
+        await self.note(f"canal șters de pe {self.name}: {c['name'] if c else idx}")
+
+    async def advert(self) -> bool:
+        """Announces the radio to the mesh, so other devices can add it as a contact."""
+        if not self.mc:
+            return False
+        res = await self.mc.commands.send_advert(flood=True)
+        ok = res.type != EventType.ERROR
+        await self.note(f"{self.name}: advert trimis" if ok else f"{self.name}: advertul a eșuat")
+        return ok
 
     # ---- sending -------------------------------------------------------------------------
     async def send_dm(self, pubkey: str, text: str, who: str = "") -> bool:
@@ -201,6 +279,41 @@ class RadioLink:
         if trusted:                                      # strangers get no answer: no airtime spent on them
             words = sorted({w for b in self.bots for w in b.commands()})
             await self.send_dm(sender["pubkey"], "comenzi: " + " · ".join(words) if words else "niciun bot activ", name)
+
+    # ---- channel messages ----------------------------------------------------------------
+    async def _on_channel(self, event) -> None:
+        """Commands on a channel start with "!". Everything else is people talking, and is left alone."""
+        p = event.payload or {}
+        idx, raw = p.get("channel_idx"), (p.get("text") or "").strip()
+        m = re.match(r"^(.{1,32}?):\s*(.*)$", raw, re.S)
+        sender, text = (m.group(1), m.group(2).strip()) if m else ("?", raw)
+        if not text.startswith("!") or len(text) < 2:
+            return
+        if self._channels is None:
+            await self.channels()
+        chan = self.channel(idx)
+        if not chan:
+            return
+        listeners = [b for b in self.bots if idx in (b.settings.get("channels") or [])]
+        if not listeners:
+            return
+        await self.note(f"#{chan['name']} · {sender}: {text}")
+        if time.time() - self._chan_last.get(idx, 0) < CHANNEL_GAP_S:
+            await self.note(f"#{chan['name']}: prea repede după ultimul răspuns, tac")
+            return
+        ctx = {"channel": chan, "name": sender, "text": text[1:], "word": text[1:].lower().split()[0],
+               "trusted": chan["kind"] == "private", "snr": p.get("SNR"), "path_len": p.get("path_len"),
+               "ts": time.time(), "sender": None}
+        for b in listeners:
+            try:
+                reply = await b.on_channel(ctx)
+            except Exception as exc:
+                log.warning("%s on_channel: %s", b.name, exc)
+                reply = None
+            if reply:
+                self._chan_last[idx] = time.time()
+                await self.send_channel(idx, reply)
+                return
 
     # ---- helpers -------------------------------------------------------------------------
     async def note(self, text: str) -> None:

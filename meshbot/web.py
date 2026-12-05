@@ -310,12 +310,77 @@ async def delete_device(did: int):
     return {"ok": True}
 
 
+def _link(did: int):
+    link = manager.links.get(did)
+    if not link or not link.connected:
+        raise HTTPException(409, "radioul nu e conectat; pornește un bot pe el și așteaptă să se conecteze")
+    return link
+
+
 @app.get("/api/admin/devices/{did}/channels", **admin)
 async def device_channels(did: int):
     link = manager.links.get(did)
     if not link or not link.connected:
         return {"connected": False, "channels": []}
-    return {"connected": True, "channels": await link.channels()}
+    chans = await link.channels()
+    bots = store.bots()
+    out = [{**c, "listeners": [b["name"] for b in bots if b["device_id"] == did and c["idx"] in (b["settings"].get("channels") or [])]}
+           for c in chans]
+    return {"connected": True, "channels": out, "radio": link.self_info.get("name"),
+            "pubkey": link.self_info.get("public_key")}
+
+
+class ChannelIn(BaseModel):
+    name: str
+    key: str | None = None          # hex, 32 characters; empty = a new random private key
+
+
+@app.post("/api/admin/devices/{did}/channels", **admin)
+async def add_channel(did: int, c: ChannelIn):
+    link = _link(did)
+    name = c.name.strip()
+    if not 1 <= len(name.encode()) <= 31:
+        raise HTTPException(400, "numele canalului are între 1 și 31 de caractere")
+    secret = None
+    if c.key and not name.startswith("#"):
+        key = re.sub(r"[\s:-]", "", c.key).lower()
+        if not re.fullmatch(r"[0-9a-f]{32}", key):
+            raise HTTPException(400, "cheia are 32 de caractere hexazecimale (0-9, a-f)")
+        secret = bytes.fromhex(key)
+    try:
+        return await link.add_channel(name, secret)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.get("/api/admin/devices/{did}/channels/{idx}/key", **admin)
+async def channel_key(did: int, idx: int):
+    key = _link(did).channel_key(idx)
+    if not key:
+        raise HTTPException(404, "canalul nu e privat sau nu există")
+    return {"key": key}
+
+
+@app.delete("/api/admin/devices/{did}/channels/{idx}", **admin)
+async def delete_channel(did: int, idx: int):
+    link = _link(did)
+    try:
+        await link.remove_channel(idx)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    for b in store.bots():                              # bots stop listening on a channel that is gone
+        if b["device_id"] == did and idx in (b["settings"].get("channels") or []):
+            b["settings"]["channels"] = [x for x in b["settings"]["channels"] if x != idx]
+            store.save_bot(b)
+    await manager.sync()
+    return {"ok": True}
+
+
+@app.post("/api/admin/devices/{did}/advert", **admin)
+async def device_advert(did: int):
+    if not await _link(did).advert():
+        raise HTTPException(502, "radioul nu a trimis advertul")
+    return {"ok": True}
 
 
 class BotIn(BaseModel):

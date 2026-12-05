@@ -1,4 +1,9 @@
-<p align="center"><img src="meshbot/static/brand/logo-480.png" alt="MeshBot" width="220"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-light.png">
+    <img src="meshbot/static/brand/logo-480.png" alt="MeshBot" width="220">
+  </picture>
+</p>
 
 # MeshBot
 

@@ -1,3 +1,5 @@
+<p align="center"><img src="meshbot/static/brand/logo-480.png" alt="MeshBot" width="220"></p>
+
 # MeshBot
 
 O hartă privată, live, pentru dispozitivele tale MeshCore, plus boți care rulează pe radioul tău.

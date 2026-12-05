@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eef0f2">
+<link rel="icon" href="/brand/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
 <title>MeshBot · harta privată</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -62,8 +64,7 @@
     border-radius: 999px;
   }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; letter-spacing: -0.02em; }
-  .brand-mark { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); display: grid; place-items: center; }
-  .brand-mark svg { width: 16px; height: 16px; stroke: #fff; }
+  .brand-mark { width: 32px; height: 32px; display: block; flex: none; }
   .radio-pill {
     display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 8px 14px 8px 12px;
     border-radius: 999px; background: rgba(255,255,255,0.7); border: 1px solid var(--hair);
@@ -302,7 +303,7 @@
 <div id="map" role="application" aria-label="Harta membrilor"></div>
 
 <header id="topbar" class="plate">
-  <div class="brand"><span class="brand-mark"><svg class="i"><use href="#i-signal"/></svg></span><span class="brand-text">MeshBot</span></div>
+  <div class="brand"><img class="brand-mark" src="/brand/mark-64.png" alt="" width="32" height="32"><span class="brand-text">MeshBot</span></div>
   <div class="radio-pill" id="radio" title="Starea radioului botului"><span class="live-dot" id="dot"></span><span class="rname" id="radioName">se conectează…</span></div>
   <div class="spacer"></div>
   <div class="seg" role="group" aria-label="Harta de bază" id="bases"></div>

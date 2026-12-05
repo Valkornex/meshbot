@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eef0f2">
+<link rel="icon" href="/brand/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
 <title>MeshBot · boți</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,8 +42,7 @@
   /* top bar */
   #topbar { top: var(--gap); left: var(--gap); right: var(--gap); height: 60px; padding: 0 10px 0 18px; display: flex; align-items: center; gap: 14px; border-radius: 999px; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; letter-spacing: -0.02em; }
-  .brand-mark { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); display: grid; place-items: center; }
-  .brand-mark svg { width: 16px; height: 16px; stroke: #fff; }
+  .brand-mark { width: 32px; height: 32px; display: block; flex: none; }
   .crumb { color: var(--ink-3); font-weight: 600; }
   .spacer { flex: 1; }
 
@@ -247,16 +248,16 @@
 <div id="map" aria-hidden="true"></div>
 
 <header id="topbar" class="plate">
-  <div class="brand"><span class="brand-mark"><svg class="i"><use href="#i-signal"/></svg></span><span>MeshBot</span><span class="crumb">/ boți</span></div>
+  <div class="brand"><img class="brand-mark" src="/brand/mark-64.png" alt="" width="32" height="32"><span>MeshBot</span><span class="crumb">/ boți</span></div>
   <div class="spacer"></div>
   <a class="btn" href="/"><svg class="i"><use href="#i-map"/></svg>Harta</a>
   <button class="icon-btn" id="logout" aria-label="Ieși din cont" title="Ieși din cont" hidden><svg class="i"><use href="#i-out"/></svg></button>
 </header>
 
 <section id="gate" class="plate" hidden>
-  <span class="brand-mark" style="width:40px;height:40px"><svg class="i" style="width:20px;height:20px"><use href="#a-key"/></svg></span>
+  <img class="brand-mark" src="/brand/mark-128.png" alt="MeshBot" width="56" height="56" style="width:56px;height:56px">
   <h2 id="gateTitle">Intră</h2>
-  <p id="gateText">Pagina asta controlează radiourile, așa că e protejată cu parolă.</p>
+  <p id="gateText">Pozițiile din grup sunt private, așa că MeshBot e protejat cu parolă.</p>
   <form id="gateForm" autocomplete="on">
     <label class="f"><span>Parolă</span><input class="field" type="password" id="gatePw" autocomplete="current-password" required></label>
     <label class="f" id="gatePw2Wrap" hidden><span>Repetă parola</span><input class="field" type="password" id="gatePw2" autocomplete="new-password"></label>
@@ -364,8 +365,7 @@ async function showGate() {
   const first = false;
   $("gate").hidden = false; $("side").hidden = true; $("editor").classList.remove("show"); $("logout").hidden = true;
   $("gateTitle").textContent = first ? "Alege o parolă" : "Intră";
-  $("gateText").textContent = first ? "Pagina asta controlează radiourile. Alege o parolă de cel puțin 8 caractere; doar tu o știi."
-                                    : "Pagina asta controlează radiourile, așa că e protejată cu parolă.";
+
   $("gatePw2Wrap").hidden = !first;
   $("gatePw").autocomplete = first ? "new-password" : "current-password";
   $("gateBtn").textContent = first ? "Setează parola" : "Intră";

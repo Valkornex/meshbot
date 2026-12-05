@@ -11,6 +11,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from meshcore import MeshCore
 from pydantic import BaseModel
 
@@ -49,6 +50,12 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="MeshBot", lifespan=lifespan)
+app.mount("/brand", StaticFiles(directory=STATIC / "brand"), name="brand")   # logo and icons: public, no data
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return FileResponse(STATIC / "brand" / "favicon.ico")
 
 # Everything is behind the password: positions are personal data. These paths are the only open ones.
 OPEN_API = ("/api/auth", "/api/setup/state")

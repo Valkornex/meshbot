@@ -233,7 +233,9 @@ Merge **într-un singur sens**: trimite în chat, iar nimic din ce scrii în cha
 - **DM-urile** primite de radio, inclusiv comenzile: `DM de la Ana: !ping`;
 - **mesajele de pe canalele** bifate: `[Grup] Ana: salut tuturor`;
 - **pozițiile GPS noi** ale membrilor, cu un link spre hartă;
-- **ce trimit boții aleși**: răspunsuri, alertele Santinelei, mesaje programate, după ce au plecat pe radio: `[Localizator] → Ana: pong · direct`.
+- **ce trimit boții aleși**: răspunsuri, alertele Santinelei, mesaje programate, după ce au plecat pe radio: `[Localizator] → Ana: pong · direct`;
+- **locația celui care scrie** (pornită implicit): sub un DM sau sub răspunsul unui bot, ultima poziție cunoscută a persoanei (GPS, advert sau
+  estimată după repetor, și cât de veche e), cu un link OpenStreetMap care deschide exact locul acela.
 
 **Ce radio.** Alegi un radio ca să-i primești DM-urile și canalele, sau *Toate radiourile* pentru DM-urile și pozițiile GPS de pe toate (canalele nu se mai pot
 alege atunci, fiindcă fiecare radio le are pe ale lui). Releul în sine nu are nevoie de radio.

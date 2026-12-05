@@ -244,7 +244,8 @@ class RadioLink:
             return False
         await self.note(f"→ {who or pubkey[:8]}: {text[:140]} [{tr('livrat', 'delivered') if ok else tr('nelivrat', 'not delivered')}]")
         if ok and by:
-            await self.manager.relay({"kind": "bot", "bot": by.id, "bot_name": by.name, "to": who or pubkey[:8], "text": text[:140]})
+            await self.manager.relay({"kind": "bot", "bot": by.id, "bot_name": by.name, "to": who or pubkey[:8],
+                                      "pubkey": pubkey, "text": text[:140]})
         return ok
 
     async def send_channel(self, idx: int, text: str, by: "BaseBot | None" = None) -> bool:
@@ -270,7 +271,8 @@ class RadioLink:
             self.manager.heard(sender["pubkey"])
         await self.note(tr(f"mesaj de la {name}: ", f"message from {name}: ") + text)
         if text:
-            await self.manager.relay({"kind": "dm", "device": self.device["id"], "name": name, "text": text})
+            await self.manager.relay({"kind": "dm", "device": self.device["id"], "name": name, "text": text,
+                                      "pubkey": sender["pubkey"] if sender else None})
         if not sender or not text:
             return
         trusted = self.manager.is_trusted(sender["pubkey"])

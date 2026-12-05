@@ -233,7 +233,9 @@ It works **one way only**: it sends to the chat, and nothing written in the chat
 - **DMs** the radio receives, commands included: `DM from Ana: !ping`;
 - **messages on the channels** you tick: `[Group] Ana: hi all`;
 - **new GPS positions** of the members, with a map link;
-- **what the bots you pick send**: replies, Sentinel alerts, scheduled messages, once they went on the air: `[Locator] → Ana: pong · direct`.
+- **what the bots you pick send**: replies, Sentinel alerts, scheduled messages, once they went on the air: `[Locator] → Ana: pong · direct`;
+- **where the sender is** (on by default): under a DM or a bot's reply, the person's last known position (GPS, advert or estimated
+  from a repeater, and how old it is) with an OpenStreetMap link that opens exactly that spot.
 
 **Which radio.** Choose a radio to get its DMs and channels, or *All radios* for the DMs and GPS positions of every radio (channels then can't be picked,
 since each radio has its own). The relay itself needs no radio.

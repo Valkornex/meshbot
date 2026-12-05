@@ -78,13 +78,17 @@ def telegram_chats(token: str) -> list[dict]:
     return list(seen.values())
 
 
+def _map_link(lat: float, lon: float) -> str:
+    return f"https://www.openstreetmap.org/?mlat={lat:.5f}&mlon={lon:.5f}#map=17/{lat:.5f}/{lon:.5f}"
+
+
 class Relay(BaseBot):
     TYPE = "relay"
     LABEL = ("Releu Telegram / Signal", "Telegram / Signal relay")
     BLURB = ("Copiază pe Telegram sau Signal ce alegi tu: DM-uri, canale, poziții, mesajele altor boți.",
              "Copies what you pick to Telegram or Signal: DMs, channels, positions, other bots' messages.")
     DEFAULTS = {"service": "telegram", "tg_token": "", "tg_chat": "", "sig_url": "", "sig_number": "", "sig_to": [],
-                "fwd_dm": True, "fwd_channels": [], "fwd_positions": False, "fwd_bots": []}
+                "fwd_dm": True, "fwd_channels": [], "fwd_positions": False, "fwd_bots": [], "fwd_where": True}
 
     @classmethod
     def clean(cls, s: dict) -> dict:
@@ -107,7 +111,8 @@ class Relay(BaseBot):
                 "sig_number": ok(PHONE, s.get("sig_number")),
                 "sig_to": [t.strip() for t in to if SIG_TO.fullmatch(t.strip())][:10],
                 "fwd_dm": bool(s.get("fwd_dm", True)), "fwd_channels": _chans(s.get("fwd_channels")),
-                "fwd_positions": bool(s.get("fwd_positions")), "fwd_bots": sorted(set(bots))[:20]}
+                "fwd_positions": bool(s.get("fwd_positions")), "fwd_bots": sorted(set(bots))[:20],
+                "fwd_where": bool(s.get("fwd_where", True))}
 
     def __init__(self, row: dict, link, manager) -> None:
         super().__init__(row, link, manager)
@@ -127,16 +132,40 @@ class Relay(BaseBot):
             return f"[{e['channel']}] {e['name']}: {e['text']}"
         if kind == "position" and s["fwd_positions"]:
             lat, lon = e["lat"], e["lon"]
-            return (tr(f"{e['label']}: poziție GPS nouă", f"{e['label']}: new GPS position") +
-                    f"\nhttps://www.openstreetmap.org/?mlat={lat:.5f}&mlon={lon:.5f}#map=16/{lat:.5f}/{lon:.5f}")
+            return tr(f"{e['label']}: poziție GPS nouă", f"{e['label']}: new GPS position") + "\n" + _map_link(lat, lon)
         if kind == "bot" and e.get("bot") in s["fwd_bots"]:
             return f"[{e['bot_name']}] → {e['to']}: {e['text']}"
         return None
+
+    def where(self, pubkey: str | None) -> str | None:
+        """Last known place of a node, as a map link: its newest position, else the one in its advert."""
+        if not pubkey or not self.store:
+            return None
+        p = self.store.last_position(pubkey)
+        node = self.store.node(pubkey) or {}
+        if not p and node.get("lat") is not None and (node["lat"] or node.get("lon")):
+            p = {"lat": node["lat"], "lon": node["lon"], "source": "advert", "ts": node.get("last_advert"), "via": None}
+        if not p:
+            return None
+        src = {"gps": "GPS", "advert": "advert", "home": tr("acasă (auzit direct)", "home (heard directly)"),
+               "repeater": tr(f"estimat după repetorul {p.get('via')}", f"estimated from repeater {p.get('via')}")
+               }.get(p["source"], p["source"])
+        age = ""
+        if p.get("ts"):
+            m = int((time.time() - p["ts"]) / 60)
+            age = (tr("chiar acum", "just now") if m < 1 else tr(f"acum {m} min", f"{m} min ago") if m < 120
+                   else tr(f"acum {m // 60} h", f"{m // 60} h ago") if m < 2880
+                   else tr(f"acum {m // 1440} zile", f"{m // 1440} days ago"))
+        return f"{tr('Locație', 'Location')}: {src}" + (f", {age}" if age else "") + "\n" + _map_link(p["lat"], p["lon"])
 
     def push(self, event: dict) -> None:
         text = self.format(event)
         if not text:
             return
+        if self.settings["fwd_where"] and event.get("kind") in ("dm", "bot"):
+            loc = self.where(event.get("pubkey"))
+            if loc:
+                text += "\n" + loc
         try:
             self._queue.put_nowait(text)
         except asyncio.QueueFull:
@@ -164,17 +193,17 @@ class Relay(BaseBot):
 def preview(s: dict, bots: list[dict], channel_names: dict[int, str], sample: str, where: str) -> list[dict[str, Any]]:
     """What the relay would post, for the editor's preview."""
     out = []
+    loc = ("\n" + tr("Locație: GPS, acum 4 min", "Location: GPS, 4 min ago") + "\n" + _map_link(44.4325, 26.1039)) if s["fwd_where"] else ""
     if s["fwd_dm"]:
-        out.append({"when": "DM", "text": tr("DM de la ", "DM from ") + f"{sample}: !ping"})
+        out.append({"when": "DM", "text": tr("DM de la ", "DM from ") + f"{sample}: !ping" + loc})
     for idx in s["fwd_channels"]:
         out.append({"when": channel_names.get(idx, f"#{idx}"), "text": f"[{channel_names.get(idx, idx)}] {sample}: " + tr("salut tuturor", "hi all")})
     if s["fwd_positions"]:
-        out.append({"when": "GPS", "text": tr(f"{sample}: poziție GPS nouă", f"{sample}: new GPS position") +
-                    "\nhttps://www.openstreetmap.org/?mlat=44.43250&mlon=26.10390#map=16/44.43250/26.10390"})
+        out.append({"when": "GPS", "text": tr(f"{sample}: poziție GPS nouă", f"{sample}: new GPS position") + "\n" + _map_link(44.4325, 26.1039)})
     names = {b["id"]: b["name"] for b in bots}
     for bid in s["fwd_bots"]:
         if bid in names:
-            out.append({"when": names[bid], "text": f"[{names[bid]}] → {sample}: …"})
+            out.append({"when": names[bid], "text": f"[{names[bid]}] → {sample}: …" + loc})
     return out
 
 

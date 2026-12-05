@@ -176,7 +176,7 @@
   .preview > p { margin: 0 0 10px; font-size: 12px; color: var(--ink-3); }
   .bubble { display: grid; grid-template-columns: 74px 1fr; gap: 10px; align-items: start; margin-top: 8px; }
   .bubble small { font-size: 11.5px; font-weight: 700; color: var(--ink-3); padding-top: 9px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bubble span { background: #fff; border-radius: 14px 14px 14px 4px; padding: 8px 12px; font-size: 13px; box-shadow: 0 4px 12px -8px rgba(20,30,45,.35); overflow-wrap: anywhere; }
+  .bubble span { white-space: pre-line; background: #fff; border-radius: 14px 14px 14px 4px; padding: 8px 12px; font-size: 13px; box-shadow: 0 4px 12px -8px rgba(20,30,45,.35); overflow-wrap: anywhere; }
 
   .loc { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
   .loc .btn { margin-bottom: 10px; }
@@ -728,6 +728,7 @@ function relayForm(s) {
   </div>
   <div class="group"><h4>${T("Ce trimite", "What it sends")}</h4>
     ${toggle("settings.fwd_dm", s.fwd_dm, T("DM-urile primite de radio", "DMs the radio receives"), T("Orice mesaj direct, inclusiv comenzile.", "Every direct message, commands included."))}
+    ${toggle("settings.fwd_where", s.fwd_where !== false, T("Locația celui care scrie", "Where the sender is"), T("La DM-uri și la răspunsurile boților: ultima poziție cunoscută, cu link spre hartă.", "On DMs and bot replies: the last known position, with a map link."))}
     ${toggle("settings.fwd_positions", s.fwd_positions, T("Pozițiile GPS noi ale membrilor", "Members' new GPS positions"), T("Cu un link spre hartă. Pleacă din rețeaua mesh pe internet.", "With a map link. They leave the mesh for the internet."))}
     <label class="f"><span>${T("Mesajele de pe canalele", "Messages on the channels")}</span></label>
     ${!edit.draft.device_id ? `<p class="hint">${T("Alege un radio anume ca să-i alegi canalele.", "Pick a specific radio to choose its channels.")}</p>` : !channels.connected ? `<p class="hint">${NOT_CONNECTED}</p>` :

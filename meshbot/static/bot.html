@@ -257,6 +257,7 @@
   <symbol id="d-tcp" viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.5a9.5 9.5 0 0 1 13 0"/><path d="M8.7 16a5 5 0 0 1 6.6 0"/><circle cx="12" cy="19.2" r="1.2"/></symbol>
   <symbol id="a-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5M14 9l2 2"/></symbol>
   <symbol id="a-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></symbol>
+  <symbol id="a-lang" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></symbol>
 </svg>
@@ -264,66 +265,79 @@
 <div id="map" aria-hidden="true"></div>
 
 <header id="topbar" class="plate">
-  <div class="brand"><img class="brand-mark" src="/brand/mark-64.png" alt="" width="32" height="32"><span>MeshBot</span><span class="crumb">/ boți</span></div>
+  <div class="brand"><img class="brand-mark" src="/brand/mark-64.png" alt="" width="32" height="32"><span>MeshBot</span><span class="crumb" data-en="/ bots">/ boți</span></div>
   <div class="spacer"></div>
-  <a class="btn" href="/"><svg class="i"><use href="#i-map"/></svg>Harta</a>
-  <button class="icon-btn" id="logout" aria-label="Ieși din cont" title="Ieși din cont" hidden><svg class="i"><use href="#i-out"/></svg></button>
+  <a class="btn" href="/" data-en="Map"><svg class="i"><use href="#i-map"/></svg>Harta</a>
+  <button class="icon-btn" id="logout" aria-label="Ieși din cont" title="Ieși din cont" data-en-label="Log out" data-en-title="Log out" hidden><svg class="i"><use href="#i-out"/></svg></button>
 </header>
 
 <section id="gate" class="plate" hidden>
   <img class="brand-mark" src="/brand/mark-128.png" alt="MeshBot" width="56" height="56" style="width:56px;height:56px">
-  <h2 id="gateTitle">Intră</h2>
-  <p id="gateText">Pozițiile din grup sunt private, așa că MeshBot e protejat cu parolă.</p>
+  <h2 id="gateTitle" data-en="Log in">Intră</h2>
+  <p id="gateText" data-en="Your group's positions are private, so MeshBot is protected by a password.">Pozițiile din grup sunt private, așa că MeshBot e protejat cu parolă.</p>
   <form id="gateForm" autocomplete="on">
-    <label class="f"><span>Parolă</span><input class="field" type="password" id="gatePw" autocomplete="current-password" required></label>
-    <label class="f" id="gatePw2Wrap" hidden><span>Repetă parola</span><input class="field" type="password" id="gatePw2" autocomplete="new-password"></label>
+    <label class="f"><span data-en="Password">Parolă</span><input class="field" type="password" id="gatePw" autocomplete="current-password" required></label>
+    <label class="f" id="gatePw2Wrap" hidden><span data-en="Repeat the password">Repetă parola</span><input class="field" type="password" id="gatePw2" autocomplete="new-password"></label>
     <div class="err" id="gateErr" role="alert"></div>
-    <button class="btn dark" type="submit" id="gateBtn">Intră</button>
+    <button class="btn dark" type="submit" id="gateBtn" data-en="Log in">Intră</button>
   </form>
 </section>
 
-<section id="side" class="plate" aria-label="Boți și radiouri" hidden>
+<section id="side" class="plate" aria-label="Boți și radiouri" data-en-label="Bots and radios" hidden>
   <div class="scroll">
-    <div class="sec-head"><h2>Boți</h2><span id="botsSub"></span></div>
+    <div class="sec-head"><h2 data-en="Bots">Boți</h2><span id="botsSub"></span></div>
     <div id="botList"></div>
-    <button class="btn add-row" id="newBot"><svg class="i"><use href="#i-plus"/></svg>Bot nou</button>
+    <button class="btn add-row" id="newBot" data-en="New bot"><svg class="i"><use href="#i-plus"/></svg>Bot nou</button>
     <div class="divider"></div>
-    <div class="sec-head"><h2>Radiouri</h2><span id="devSub"></span></div>
+    <div class="sec-head"><h2 data-en="Radios">Radiouri</h2><span id="devSub"></span></div>
     <div id="devList"></div>
-    <button class="btn add-row" id="newDev"><svg class="i"><use href="#i-plus"/></svg>Radio nou</button>
+    <button class="btn add-row" id="newDev" data-en="New radio"><svg class="i"><use href="#i-plus"/></svg>Radio nou</button>
     <div class="divider"></div>
-    <div class="sec-head"><h2>Acces</h2></div>
+    <div class="sec-head"><h2 data-en="Access">Acces</h2></div>
     <button class="row" data-open="admins"><span class="glyph off"><svg class="i"><use href="#a-users"/></svg></span>
-      <span style="min-width:0"><span class="r-name">Admini</span><span class="r-meta" id="adminsMeta">—</span></span><span></span></button>
+      <span style="min-width:0"><span class="r-name" data-en="Admins">Admini</span><span class="r-meta" id="adminsMeta">—</span></span><span></span></button>
     <button class="row" data-open="password"><span class="glyph off"><svg class="i"><use href="#a-key"/></svg></span>
-      <span style="min-width:0"><span class="r-name">Parolă</span><span class="r-meta">Schimbă parola paginii</span></span><span></span></button>
+      <span style="min-width:0"><span class="r-name" data-en="Password">Parolă</span><span class="r-meta" data-en="Change the page password">Schimbă parola paginii</span></span><span></span></button>
+    <button class="row" data-open="lang"><span class="glyph off"><svg class="i"><use href="#a-lang"/></svg></span>
+      <span style="min-width:0"><span class="r-name">Limbă · Language</span><span class="r-meta" id="langMeta">—</span></span><span></span></button>
   </div>
 </section>
 
 <section id="editor" class="plate" aria-live="polite"></section>
 
-<div id="pickBar" class="plate"><span id="pickText">Atinge harta ca să alegi locul</span><button class="btn" id="pickCancel">Renunță</button></div>
+<div id="pickBar" class="plate"><span id="pickText"></span><button class="btn" id="pickCancel" data-en="Cancel">Renunță</button></div>
 <div id="toast" class="plate" role="status"></div>
 
 <script>
 /* ================= basics ================= */
 const $ = id => document.getElementById(id);
+/* Language: the server writes it into <html lang>. Static text carries its English in data-en* attributes. */
+const EN = document.documentElement.lang === "en";
+const T = (ro, en) => EN ? en : ro;
+if (EN) { document.title = "MeshBot · bots";
+  document.querySelectorAll("[data-en],[data-en-label],[data-en-title],[data-en-ph]").forEach(el => {
+    const d = el.dataset;
+    if (d.en != null) { const t = [...el.childNodes].reverse().find(n => n.nodeType === 3 && n.textContent.trim());
+      if (t) t.textContent = d.en; else el.append(d.en); }
+    if (d.enLabel) el.setAttribute("aria-label", d.enLabel);
+    if (d.enTitle) el.title = d.enTitle;
+    if (d.enPh) el.placeholder = d.enPh;
+  }); }
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const clone = o => JSON.parse(JSON.stringify(o));
 const TYPES_ORDER = ["locator", "assistant", "sentinel", "schedule"];
-const NODE_TYPES = { 1: "companion", 2: "repetor", 3: "room server", 4: "senzor" };
-const DAYS = ["L", "Ma", "Mi", "J", "V", "S", "D"];
-const VARS = {
-  common: ["ora", "data", "membri", "pe_harta", "unde", "bot"],
-  assistant: ["nume", "snr"], sentinel: ["membru", "zona", "minute"],
-};
+const NODE_TYPES = { 1: "companion", 2: T("repetor", "repeater"), 3: "room server", 4: T("senzor", "sensor") };
+const DAYS = T("L Ma Mi J V S D", "Mo Tu We Th Fr Sa Su").split(" ");
+const DAY_NAMES = T("luni marți miercuri joi vineri sâmbătă duminică", "Monday Tuesday Wednesday Thursday Friday Saturday Sunday").split(" ");
+const VARS = EN ? { common: ["time", "date", "members", "on_map", "where", "bot"], assistant: ["name", "snr"], sentinel: ["member", "zone", "minutes"] }
+                : { common: ["ora", "data", "membri", "pe_harta", "unde", "bot"], assistant: ["nume", "snr"], sentinel: ["membru", "zona", "minute"] };
 
 async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts,
     body: opts.body ? JSON.stringify(opts.body) : undefined });
   if (res.status === 401 && !path.startsWith("/api/auth")) { showGate(); throw new Error("auth"); }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || "eroare");
+  if (!res.ok) throw new Error(data.detail || T("eroare", "error"));
   return data;
 }
 let toastT;
@@ -334,16 +348,18 @@ function toast(text, bad) {
 
 /* ================= map (background, and picker) ================= */
 const BASES = {
-  "Simplu": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-  "Străzi": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-  "Satelit": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-  "Teren": "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
-  "Întunecat": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+  simple: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+  streets: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  satellite: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  terrain: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+  dark: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
 };
 const map = L.map("map", { zoomControl: false, attributionControl: true }).setView([44.4325, 26.1039], 11);
-const baseName = BASES[localStorage.getItem("mb.base")] ? localStorage.getItem("mb.base") : "Simplu";
-L.tileLayer(BASES[baseName], { maxNativeZoom: baseName === "Teren" ? 17 : 16, maxZoom: 19,
-  attribution: baseName === "Străzi" ? "© OpenStreetMap" : baseName === "Teren" ? "© OpenStreetMap © OpenTopoMap" : "© Esri, HERE, Garmin, © OpenStreetMap" }).addTo(map);
+const OLD_BASE = { "Simplu": "simple", "Străzi": "streets", "Satelit": "satellite", "Teren": "terrain", "Întunecat": "dark" };
+const savedBase = OLD_BASE[localStorage.getItem("mb.base")] || localStorage.getItem("mb.base");
+const baseName = BASES[savedBase] ? savedBase : "simple";
+L.tileLayer(BASES[baseName], { maxNativeZoom: baseName === "terrain" ? 17 : 16, maxZoom: 19,
+  attribution: baseName === "streets" ? "© OpenStreetMap" : baseName === "terrain" ? "© OpenStreetMap © OpenTopoMap" : "© Esri, HERE, Garmin, © OpenStreetMap" }).addTo(map);
 const markLayer = L.layerGroup().addTo(map);
 let pickCb = null;
 function pick(text, cb) {
@@ -360,11 +376,11 @@ function drawMarks() {
   if (!s) return;
   if (edit.draft.type === "locator" && s.home_lat != null && s.home_lon != null) {
     L.marker([s.home_lat, s.home_lon], { icon: L.divIcon({ className: "", html: '<div class="homepin"></div>', iconSize: [16, 16] }) })
-      .bindTooltip("acasă", { permanent: true, direction: "top", offset: [0, -8] }).addTo(markLayer);
+      .bindTooltip(T("acasă", "home"), { permanent: true, direction: "top", offset: [0, -8] }).addTo(markLayer);
   }
   if (edit.draft.type === "sentinel" && s.zone_on && s.zone_lat != null && s.zone_lon != null) {
     L.circle([s.zone_lat, s.zone_lon], { radius: +s.zone_radius_m || 300, color: "#14171c", weight: 2, dashArray: "6 6", fillOpacity: .08 })
-      .bindTooltip(esc(s.zone_name || "zonă"), { permanent: true, direction: "center" }).addTo(markLayer);
+      .bindTooltip(esc(s.zone_name || T("zonă", "zone")), { permanent: true, direction: "center" }).addTo(markLayer);
   }
 }
 function focusMarks() {
@@ -380,18 +396,18 @@ async function showGate() {
   if (!authState.has_password) { location.href = "/setup"; return; }
   const first = false;
   $("gate").hidden = false; $("side").hidden = true; $("editor").classList.remove("show"); $("logout").hidden = true;
-  $("gateTitle").textContent = first ? "Alege o parolă" : "Intră";
+  $("gateTitle").textContent = first ? T("Alege o parolă", "Choose a password") : T("Intră", "Log in");
 
   $("gatePw2Wrap").hidden = !first;
   $("gatePw").autocomplete = first ? "new-password" : "current-password";
-  $("gateBtn").textContent = first ? "Setează parola" : "Intră";
+  $("gateBtn").textContent = first ? T("Setează parola", "Set the password") : T("Intră", "Log in");
   $("gateErr").textContent = "";
   $("gatePw").focus();
 }
 $("gateForm").onsubmit = async e => {
   e.preventDefault();
   const pw = $("gatePw").value, first = !authState.has_password;
-  if (first && pw !== $("gatePw2").value) { $("gateErr").textContent = "Parolele nu se potrivesc."; return; }
+  if (first && pw !== $("gatePw2").value) { $("gateErr").textContent = T("Parolele nu se potrivesc.", "The passwords don't match."); return; }
   $("gateBtn").disabled = true;
   try {
     await api(first ? "/api/auth/setup" : "/api/auth/login", { method: "POST", body: { password: pw } });
@@ -417,29 +433,30 @@ async function loadContacts() { contacts = await api("/api/contacts"); }
 
 function drawSide() {
   const active = ov.bots.filter(b => b.running).length;
-  $("botsSub").textContent = ov.bots.length ? `${ov.bots.length} · ${active} rulează` : "";
+  $("botsSub").textContent = ov.bots.length ? `${ov.bots.length} · ${active} ${T("rulează", "running")}` : "";
   $("botList").innerHTML = ov.bots.map(b => {
     const dev = ov.devices.find(d => d.id === b.device_id);
-    const st = !b.enabled ? ["", "oprit"] : !dev ? ["bad", "fără radio"] : b.running ? ["on", "rulează"] :
-               dev.status.connected ? ["", "pornește"] : ["bad", "radio deconectat"];
+    const st = !b.enabled ? ["", T("oprit", "off")] : !dev ? ["bad", T("fără radio", "no radio")] : b.running ? ["on", T("rulează", "running")] :
+               dev.status.connected ? ["", T("pornește", "starting")] : ["bad", T("radio deconectat", "radio disconnected")];
     return `<button class="row" data-bot="${b.id}" aria-current="${edit?.kind === "bot" && edit.draft.id === b.id}">
       <span class="glyph ${b.enabled ? "" : "off"}"><svg class="i"><use href="#t-${esc(b.type)}"/></svg></span>
-      <span style="min-width:0"><span class="r-name">${esc(b.name)}</span><span class="r-meta">${esc(b.label)} · ${esc(dev ? dev.name : "niciun radio")}</span></span>
+      <span style="min-width:0"><span class="r-name">${esc(b.name)}</span><span class="r-meta">${esc(b.label)} · ${esc(dev ? dev.name : T("niciun radio", "no radio"))}</span></span>
       <span class="state"><i class="dot ${st[0]}"></i>${st[1]}</span></button>`;
-  }).join("") || `<p class="hint" style="margin:0 10px 8px">Niciun bot încă.</p>`;
+  }).join("") || `<p class="hint" style="margin:0 10px 8px">${T("Niciun bot încă.", "No bots yet.")}</p>`;
 
   const on = ov.devices.filter(d => d.status.connected).length;
-  $("devSub").textContent = ov.devices.length ? `${ov.devices.length} · ${on} conectate` : "";
+  $("devSub").textContent = ov.devices.length ? `${ov.devices.length} · ${on} ${T("conectate", "connected")}` : "";
   $("devList").innerHTML = ov.devices.map(d => {
     const n = ov.bots.filter(b => b.device_id === d.id && b.enabled).length;
-    const st = d.status.idle ? ["", "fără boți"] : d.status.connected ? ["on", esc(d.status.radio || "conectat")] : ["bad", "deconectat"];
+    const st = d.status.idle ? ["", T("fără boți", "no bots")] : d.status.connected ? ["on", esc(d.status.radio || T("conectat", "connected"))] : ["bad", T("deconectat", "disconnected")];
     return `<button class="row" data-dev="${d.id}" aria-current="${edit?.kind === "device" && edit.draft.id === d.id}">
       <span class="glyph off"><svg class="i"><use href="#d-${d.transport === "tcp" ? "tcp" : "serial"}"/></svg></span>
-      <span style="min-width:0"><span class="r-name">${esc(d.name)}</span><span class="r-meta num">${d.transport === "tcp" ? `WiFi · ${esc(d.tcp_host)}:${d.tcp_port}` : `USB · ${esc(d.serial_port)}`} · ${n} ${n === 1 ? "bot" : "boți"}</span></span>
+      <span style="min-width:0"><span class="r-name">${esc(d.name)}</span><span class="r-meta num">${d.transport === "tcp" ? `WiFi · ${esc(d.tcp_host)}:${d.tcp_port}` : `USB · ${esc(d.serial_port)}`} · ${n} ${n === 1 ? "bot" : T("boți", "bots")}</span></span>
       <span class="state"><i class="dot ${st[0]}"></i>${st[1]}</span></button>`;
-  }).join("") || `<p class="hint" style="margin:0 10px 8px">Niciun radio încă.</p>`;
+  }).join("") || `<p class="hint" style="margin:0 10px 8px">${T("Niciun radio încă.", "No radios yet.")}</p>`;
 
-  $("adminsMeta").textContent = ov.admins.length ? ov.admins.map(a => a.name || a.pubkey.slice(0, 8)).join(", ") : "Doar membrii hărții pot comanda boții";
+  $("adminsMeta").textContent = ov.admins.length ? ov.admins.map(a => a.name || a.pubkey.slice(0, 8)).join(", ") : T("Doar membrii hărții pot comanda boții", "Only map members can command the bots");
+  $("langMeta").textContent = ov.lang === "en" ? "English" : "Română";
 }
 
 $("side").onclick = e => {
@@ -448,6 +465,7 @@ $("side").onclick = e => {
   else if (r.dataset.dev) openDevice(ov.devices.find(d => d.id === +r.dataset.dev));
   else if (r.dataset.open === "admins") openAdmins();
   else if (r.dataset.open === "password") openPassword();
+  else if (r.dataset.open === "lang") openLang();
 };
 $("newBot").onclick = () => openNewBot();
 $("newDev").onclick = () => openDevice(null);
@@ -458,7 +476,7 @@ function shell(title, sub, glyph, body, foot) {
   const was = ed.classList.contains("show");
   ed.innerHTML = `<div class="ed-head">${glyph ? `<span class="glyph"><svg class="i"><use href="#${glyph}"/></svg></span>` : ""}
       <div><h3>${esc(title)}</h3><p>${esc(sub)}</p></div>
-      <button class="icon-btn" id="edClose" aria-label="Închide"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <button class="icon-btn" id="edClose" aria-label="${T("Închide", "Close")}"><svg class="i"><use href="#i-x"/></svg></button></div>
     <div class="ed-body" id="edBody">${body}</div>${foot ? `<div class="ed-foot" id="edFoot">${foot}</div>` : ""}`;
   ed.classList.add("show");
   if (!was) { ed.classList.remove("show"); void ed.offsetWidth; ed.classList.add("show"); }
@@ -466,10 +484,10 @@ function shell(title, sub, glyph, body, foot) {
   drawSide();
 }
 function closeEditor() { edit = null; $("editor").classList.remove("show"); markLayer.clearLayers(); drawSide(); }
-function footer(canDelete, saveLabel = "Salvează") {
-  return `<div class="left">${canDelete ? `<button class="btn ghost danger" id="edDel"><svg class="i"><use href="#i-trash"/></svg>Șterge</button>
-      <span id="edAsk" hidden><span class="ask">Sigur?</span> <button class="btn" id="edNo">Nu</button> <button class="btn solid-bad" id="edYes">Șterge</button></span>` : ""}</div>
-    <button class="btn" id="edCancel">Renunță</button><button class="btn dark" id="edSave">${esc(saveLabel)}</button>`;
+function footer(canDelete, saveLabel = T("Salvează", "Save")) {
+  return `<div class="left">${canDelete ? `<button class="btn ghost danger" id="edDel"><svg class="i"><use href="#i-trash"/></svg>${T("Șterge", "Delete")}</button>
+      <span id="edAsk" hidden><span class="ask">${T("Sigur?", "Sure?")}</span> <button class="btn" id="edNo">${T("Nu", "No")}</button> <button class="btn solid-bad" id="edYes">${T("Șterge", "Delete")}</button></span>` : ""}</div>
+    <button class="btn" id="edCancel">${T("Renunță", "Cancel")}</button><button class="btn dark" id="edSave">${esc(saveLabel)}</button>`;
 }
 function wireDelete(fn) {
   if (!$("edDel")) return;
@@ -525,7 +543,7 @@ function insertAt(el, text) {
 /* ================= bots ================= */
 function openNewBot() {
   edit = { kind: "new" };
-  shell("Bot nou", "Alege ce fel de bot vrei", null,
+  shell(T("Bot nou", "New bot"), T("Alege ce fel de bot vrei", "Pick the kind of bot you want"), null,
     `<div class="types">${TYPES_ORDER.map(t => { const ty = typeOf(t); return `<button class="type-card" data-type="${t}">
        <span class="glyph"><svg class="i"><use href="#t-${t}"/></svg></span><b>${esc(ty.label)}</b><small>${esc(ty.blurb)}</small></button>`; }).join("")}</div>`, "");
   $("edBody").onclick = e => {
@@ -553,28 +571,29 @@ async function openBot(b) {
 }
 function renderBot() {
   const d = edit.draft, ty = typeOf(d.type);
-  shell(d.id ? d.name : `${ty.label} nou`, d.id ? ty.label : ty.blurb, `t-${d.type}`, "", footer(!!d.id, d.id ? "Salvează" : "Creează botul"));
+  shell(d.id ? d.name : T(`${ty.label} nou`, `New ${ty.label.toLowerCase()}`), d.id ? ty.label : ty.blurb, `t-${d.type}`, "",
+        footer(!!d.id, d.id ? T("Salvează", "Save") : T("Creează botul", "Create the bot")));
   renderBotBody();
   $("edCancel").onclick = closeEditor;
   $("edSave").onclick = saveBot;
   wireDelete(async () => {
-    await api(`/api/admin/bots/${d.id}`, { method: "DELETE" }); toast(`${d.name} a fost șters`); closeEditor(); loadOverview();
+    await api(`/api/admin/bots/${d.id}`, { method: "DELETE" }); toast(T(`${d.name} a fost șters`, `${d.name} was deleted`)); closeEditor(); loadOverview();
   });
 }
 function renderBotBody() {
   const d = edit.draft, s = d.settings;
-  const devOpts = `<option value="">Niciun radio (botul stă oprit)</option>` + ov.devices.map(x =>
+  const devOpts = `<option value="">${T("Niciun radio (botul stă oprit)", "No radio (the bot stays off)")}</option>` + ov.devices.map(x =>
     `<option value="${x.id}" ${x.id === d.device_id ? "selected" : ""}>${esc(x.name)} · ${x.transport === "tcp" ? "WiFi" : "USB"}</option>`).join("");
   const mates = ov.bots.filter(b => b.device_id === d.device_id && b.id !== d.id && b.enabled && d.device_id != null);
   let html = `<div class="group">
-    ${field("Nume", input("name", d.name, 'maxlength="24"'))}
-    <label class="f"><span>Rulează pe radioul</span><select class="field" id="devSel">${devOpts}</select></label>
-    ${mates.length ? `<p class="hint">Pe același radio mai rulează: ${mates.map(m => esc(m.name)).join(", ")}. Își împart conexiunea; la un DM răspunde botul care știe comanda.</p>` : ""}
-    ${!ov.devices.length ? `<p class="hint warn">Nu ai niciun radio. Adaugă unul din lista din stânga.</p>` : ""}
-    ${toggle("enabled", d.enabled, "Pornit", "Când e oprit, botul nu trimite și nu răspunde nimic.")}
+    ${field(T("Nume", "Name"), input("name", d.name, 'maxlength="24"'))}
+    <label class="f"><span>${T("Rulează pe radioul", "Runs on radio")}</span><select class="field" id="devSel">${devOpts}</select></label>
+    ${mates.length ? `<p class="hint">${T("Pe același radio mai rulează: ", "Also on this radio: ")}${mates.map(m => esc(m.name)).join(", ")}. ${T("Își împart conexiunea; la un DM răspunde botul care știe comanda.", "They share the connection; a DM is answered by the bot that knows the command.")}</p>` : ""}
+    ${!ov.devices.length ? `<p class="hint warn">${T("Nu ai niciun radio. Adaugă unul din lista din stânga.", "You have no radio. Add one from the list on the left.")}</p>` : ""}
+    ${toggle("enabled", d.enabled, T("Pornit", "On"), T("Când e oprit, botul nu trimite și nu răspunde nimic.", "When off, the bot sends and answers nothing."))}
   </div>`;
   html += ({ locator: locatorForm, assistant: assistantForm, sentinel: sentinelForm, schedule: scheduleForm })[d.type](s);
-  html += `<div class="group"><div class="preview"><h4>Ce ar trimite</h4><p id="pvSub">Cu datele de acum. Nimic nu pleacă pe radio.</p><div id="pv"></div></div></div>`;
+  html += `<div class="group"><div class="preview"><h4>${T("Ce ar trimite", "What it would send")}</h4><p id="pvSub">${T("Cu datele de acum. Nimic nu pleacă pe radio.", "With today's data. Nothing goes on the air.")}</p><div id="pv"></div></div></div>`;
   $("edBody").innerHTML = html;
   wireInputs(k => { if (k === "name") $("editor").querySelector("h3").textContent = edit.draft.name || "—";
                     drawMarks(); schedulePreview(); });
@@ -585,113 +604,117 @@ function renderBotBody() {
 
 /* --- Localizator --- */
 function locatorForm(s) {
-  return `<div class="group"><h4>Cât de des</h4>
-    <div class="field-row">${field("Caută membrii la fiecare", unit("settings.poll_min", s.poll_min, "min", 'min="10" max="1440"'))}
-    ${field("Pauză între membri", unit("settings.gap_s", s.gap_s, "sec", 'min="5" max="300"'))}</div>
-    <p class="hint">Fiecare cerere consumă airtime pe toată rețeaua, așa că minimul e 10 minute.</p>
-    ${toggle("settings.ask_gps", s.ask_gps, "Cere GPS-ul prin telemetrie", "Altfel folosește doar advertul și repetorul prin care e auzit.")}
+  return `<div class="group"><h4>${T("Cât de des", "How often")}</h4>
+    <div class="field-row">${field(T("Caută membrii la fiecare", "Look for members every"), unit("settings.poll_min", s.poll_min, "min", 'min="10" max="1440"'))}
+    ${field(T("Pauză între membri", "Pause between members"), unit("settings.gap_s", s.gap_s, "sec", 'min="5" max="300"'))}</div>
+    <p class="hint">${T("Fiecare cerere consumă airtime pe toată rețeaua, așa că minimul e 10 minute.", "Every request uses airtime on the whole mesh, so the minimum is 10 minutes.")}</p>
+    ${toggle("settings.ask_gps", s.ask_gps, T("Cere GPS-ul prin telemetrie", "Ask for GPS by telemetry"), T("Altfel folosește doar advertul și repetorul prin care e auzit.", "Otherwise it uses only the advert and the repeater it is heard through."))}
   </div>
-  <div class="group"><h4>Acasă</h4>
-    <p class="hint" style="margin-top:-4px">Unde pune botul membrii auziți direct, fără repetoare.</p>
-    <div class="loc">${field("Latitudine", input("settings.home_lat", s.home_lat, 'data-kind="coord" inputmode="decimal"'))}
-      ${field("Longitudine", input("settings.home_lon", s.home_lon, 'data-kind="coord" inputmode="decimal"'))}
-      <button class="btn" type="button" data-pick="home"><svg class="i"><use href="#i-map"/></svg>Alege pe hartă</button></div>
+  <div class="group"><h4>${T("Acasă", "Home")}</h4>
+    <p class="hint" style="margin-top:-4px">${T("Unde pune botul membrii auziți direct, fără repetoare.", "Where the bot puts members it hears directly, without repeaters.")}</p>
+    <div class="loc">${field(T("Latitudine", "Latitude"), input("settings.home_lat", s.home_lat, 'data-kind="coord" inputmode="decimal"'))}
+      ${field(T("Longitudine", "Longitude"), input("settings.home_lon", s.home_lon, 'data-kind="coord" inputmode="decimal"'))}
+      <button class="btn" type="button" data-pick="home"><svg class="i"><use href="#i-map"/></svg>${T("Alege pe hartă", "Pick on the map")}</button></div>
   </div>
-  <div class="group"><h4>Comenzi</h4>
-    <p class="hint" style="margin-top:-4px">Prin DM: <b>ping</b>. Pe un canal ascultat: <b>!ping</b>.</p>
-    ${toggle("settings.cmd_ping", s.cmd_ping, "ping", "Răspunde cu ruta și semnalul.")}
-    ${toggle("settings.cmd_unde", s.cmd_unde, "unde", "Unde e fiecare membru.")}
-    ${toggle("settings.cmd_acum", s.cmd_acum, "acum", "Pornește imediat o rundă de căutare.")}
+  <div class="group"><h4>${T("Comenzi", "Commands")}</h4>
+    <p class="hint" style="margin-top:-4px">${T("Prin DM: <b>ping</b>. Pe un canal ascultat: <b>!ping</b>.", "By DM: <b>ping</b>. On a channel it listens on: <b>!ping</b>.")}</p>
+    ${toggle("settings.cmd_ping", s.cmd_ping, "ping", T("Răspunde cu ruta și semnalul.", "Answers with the route and the signal."))}
+    ${toggle("settings.cmd_unde", s.cmd_unde, T("unde", "where"), T("Unde e fiecare membru.", "Where each member is."))}
+    ${toggle("settings.cmd_acum", s.cmd_acum, T("acum", "now"), T("Pornește imediat o rundă de căutare.", "Starts a round of lookups right away."))}
   </div>
   ${channelsGroup(s, true)}`;
 }
 
 /* --- Asistent --- */
 function assistantForm(s) {
-  return `<div class="group"><h4>Cui răspunde</h4>
-    ${segOf("settings.audience", s.audience, [["grup", "Doar grupului"], ["oricine", "Oricui"]])}
-    <p class="hint">„Grupul” înseamnă membrii hărții și adminii. „Oricui” răspunde și străinilor, deci consumă airtime.</p>
-    ${field("Pauză per expeditor", unit("settings.cooldown_s", s.cooldown_s, "sec", 'min="0" max="3600"'))}
+  return `<div class="group"><h4>${T("Cui răspunde", "Who it answers")}</h4>
+    ${segOf("settings.audience", s.audience, [["grup", T("Doar grupului", "Group only")], ["oricine", T("Oricui", "Anyone")]])}
+    <p class="hint">${T("„Grupul” înseamnă membrii hărții și adminii. „Oricui” răspunde și străinilor, deci consumă airtime.", "“Group” means map members and admins. “Anyone” answers strangers too, so it uses airtime.")}</p>
+    ${field(T("Pauză per expeditor", "Pause per sender"), unit("settings.cooldown_s", s.cooldown_s, "sec", 'min="0" max="3600"'))}
   </div>
-  <div class="group"><h4>Comenzi</h4>
-    <p class="hint" style="margin-top:-4px">Cuvântul primit prin DM (sau cu <b>!</b> în față, pe un canal ascultat) → textul trimis înapoi. Maxim 140 de caractere.</p>
+  <div class="group"><h4>${T("Comenzi", "Commands")}</h4>
+    <p class="hint" style="margin-top:-4px">${T("Cuvântul primit prin DM (sau cu <b>!</b> în față, pe un canal ascultat) → textul trimis înapoi. Maxim 140 de caractere.", "The word received by DM (or with <b>!</b> in front, on a channel it listens on) → the text sent back. 140 characters at most.")}</p>
     <div id="cmds">${s.commands.map((c, i) => `<div class="cmd">
-      ${input(`settings.commands.${i}.word`, c.word, 'maxlength="20" placeholder="cuvânt" aria-label="Cuvânt"')}
-      <textarea class="field" data-k="settings.commands.${i}.reply" maxlength="140" rows="1" placeholder="răspuns" aria-label="Răspuns">${esc(c.reply)}</textarea>
-      <button class="icon-btn" type="button" data-delcmd="${i}" aria-label="Șterge comanda"><svg class="i"><use href="#i-x"/></svg></button></div>`).join("")}</div>
+      ${input(`settings.commands.${i}.word`, c.word, `maxlength="20" placeholder="${T("cuvânt", "word")}" aria-label="${T("Cuvânt", "Word")}"`)}
+      <textarea class="field" data-k="settings.commands.${i}.reply" maxlength="140" rows="1" placeholder="${T("răspuns", "reply")}" aria-label="${T("Răspuns", "Reply")}">${esc(c.reply)}</textarea>
+      <button class="icon-btn" type="button" data-delcmd="${i}" aria-label="${T("Șterge comanda", "Delete the command")}"><svg class="i"><use href="#i-x"/></svg></button></div>`).join("")}</div>
     <div class="vars" style="margin-top:2px">${[...VARS.common, ...VARS.assistant].map(x => `<button type="button" data-insvar="{${x}}">{${x}}</button>`).join("")}</div>
-    <button class="btn" type="button" id="addCmd" ${s.commands.length >= 20 ? "disabled" : ""}><svg class="i"><use href="#i-plus"/></svg>Comandă</button>
+    <button class="btn" type="button" id="addCmd" ${s.commands.length >= 20 ? "disabled" : ""}><svg class="i"><use href="#i-plus"/></svg>${T("Comandă", "Command")}</button>
   </div>
   ${channelsGroup(s, false)}`;
 }
 
 /* --- shared: channels a bot listens on --- */
-const KIND = { private: "privat", hashtag: "deschis", public: "public" };
+const NOT_CONNECTED = T("Radioul nu e conectat acum; canalele apar când se conectează.", "The radio is not connected right now; channels show up once it connects.");
+const KIND = { private: T("privat", "private"), hashtag: T("deschis", "open"), public: "public" };
 function channelsGroup(s, privateOnly) {
   const sel = s.channels || [];
   const open = channels.list.filter(c => c.kind !== "private" && sel.includes(c.idx));
-  return `<div class="group"><h4>Ascultă pe canale</h4>
-    <p class="hint" style="margin-top:-4px">Pe canal, botul răspunde doar la mesajele care încep cu <b>!</b> (de exemplu <b>!ping</b>), cel mult o dată la 30 de secunde. Răspunsul îl văd toți din canal.</p>
-    ${!edit.draft.device_id ? `<p class="hint">Alege întâi radioul.</p>` : !channels.connected ? `<p class="hint">Radioul nu e conectat acum; canalele apar când se conectează.</p>` :
-      !channels.list.length ? `<p class="hint">Radioul nu are canale. Le adaugi din pagina radioului.</p>` : `
+  return `<div class="group"><h4>${T("Ascultă pe canale", "Listens on channels")}</h4>
+    <p class="hint" style="margin-top:-4px">${T("Pe canal, botul răspunde doar la mesajele care încep cu <b>!</b> (de exemplu <b>!ping</b>), cel mult o dată la 30 de secunde. Răspunsul îl văd toți din canal.",
+      "On a channel the bot answers only messages starting with <b>!</b> (for example <b>!ping</b>), at most once every 30 seconds. Everyone in the channel sees the reply.")}</p>
+    ${!edit.draft.device_id ? `<p class="hint">${T("Alege întâi radioul.", "Pick the radio first.")}</p>` : !channels.connected ? `<p class="hint">${NOT_CONNECTED}</p>` :
+      !channels.list.length ? `<p class="hint">${T("Radioul nu are canale. Le adaugi din pagina radioului.", "The radio has no channels. Add them on the radio's page.")}</p>` : `
     <div class="chips">${channels.list.map(c => { const blocked = privateOnly && c.kind !== "private";
       return `<button type="button" class="chip" data-chan="${c.idx}" aria-pressed="${sel.includes(c.idx)}" ${blocked ? "disabled" : ""}
-        title="${blocked ? "Pozițiile se dau doar pe canale private" : ""}">${esc(c.name)}<span class="kind ${c.kind === "private" ? "" : "open"}">${KIND[c.kind]}</span></button>`; }).join("")}</div>
-    ${privateOnly ? `<p class="hint">Localizatorul răspunde doar pe canale private: pe cele deschise oricine ar afla unde sunt membrii.</p>` : ""}
-    ${open.length ? `<p class="hint warn">${open.map(c => esc(c.name)).join(", ")}: canal deschis. Oricine poate scrie acolo și se poate da drept altcineva, iar fiecare răspuns ocupă rețeaua pentru toți. ${s.audience === "grup" ? "Cu „Doar grupului”, botul nu va răspunde acolo." : "{unde} nu arată pozițiile acolo."}</p>` : ""}`}
+        title="${blocked ? T("Pozițiile se dau doar pe canale private", "Positions are shared on private channels only") : ""}">${esc(c.name)}<span class="kind ${c.kind === "private" ? "" : "open"}">${KIND[c.kind]}</span></button>`; }).join("")}</div>
+    ${privateOnly ? `<p class="hint">${T("Localizatorul răspunde doar pe canale private: pe cele deschise oricine ar afla unde sunt membrii.", "The Locator answers on private channels only: on open ones anyone would learn where the members are.")}</p>` : ""}
+    ${open.length ? `<p class="hint warn">${open.map(c => esc(c.name)).join(", ")}: ${T("canal deschis. Oricine poate scrie acolo și se poate da drept altcineva, iar fiecare răspuns ocupă rețeaua pentru toți.", "open channel. Anyone can write there and pretend to be someone else, and every reply takes up the mesh for everyone.")} ${s.audience === "grup" ? T("Cu „Doar grupului”, botul nu va răspunde acolo.", "With “Group only”, the bot won't answer there.") : T("{unde} nu arată pozițiile acolo.", "{where} doesn't show positions there.")}</p>` : ""}`}
   </div>`;
 }
 
 /* --- Santinelă --- */
 function sentinelForm(s) {
-  return `<div class="group"><h4>Pe cine urmărește</h4>
+  return `<div class="group"><h4>${T("Pe cine urmărește", "Who it watches")}</h4>
     <div class="chips">${ov.members.map(m => `<button type="button" class="chip" data-watch="${m.pubkey}" aria-pressed="${s.watch.includes(m.pubkey)}">
-      <i class="sw" style="background:${esc(m.color)}"></i>${esc(m.label)}</button>`).join("") || `<span class="hint">Nu ai membri pe hartă.</span>`}</div>
-    <p class="hint">${s.watch.length ? "Doar cei aleși." : "Niciunul ales = toți membrii."}</p>
+      <i class="sw" style="background:${esc(m.color)}"></i>${esc(m.label)}</button>`).join("") || `<span class="hint">${T("Nu ai membri pe hartă.", "You have no members on the map.")}</span>`}</div>
+    <p class="hint">${s.watch.length ? T("Doar cei aleși.", "Only the ones picked.") : T("Niciunul ales = toți membrii.", "None picked = all members.")}</p>
   </div>
-  <div class="group"><h4>Tăcere</h4>
-    ${toggle("silentOn", s.silent_min > 0, "Anunță când un membru nu mai e auzit", "Nu răspunde, nu trimite advert, nu are poziție nouă.")}
-    ${s.silent_min > 0 ? `${field("După", unit("settings.silent_min", s.silent_min, "min", 'min="15" max="10080"'))}${textArea("settings.msg_silent", s.msg_silent, [...VARS.common, ...VARS.sentinel])}` : ""}
+  <div class="group"><h4>${T("Tăcere", "Silence")}</h4>
+    ${toggle("silentOn", s.silent_min > 0, T("Anunță când un membru nu mai e auzit", "Tell me when a member goes quiet"), T("Nu răspunde, nu trimite advert, nu are poziție nouă.", "No reply, no advert, no new position."))}
+    ${s.silent_min > 0 ? `${field(T("După", "After"), unit("settings.silent_min", s.silent_min, "min", 'min="15" max="10080"'))}${textArea("settings.msg_silent", s.msg_silent, [...VARS.common, ...VARS.sentinel])}` : ""}
   </div>
-  <div class="group"><h4>Zonă</h4>
-    ${toggle("settings.zone_on", s.zone_on, "Anunță la intrarea sau ieșirea dintr-o zonă", "Doar pentru poziții mai precise decât raza zonei (GPS, advert).")}
-    ${s.zone_on ? `<div class="field-row">${field("Nume", input("settings.zone_name", s.zone_name, 'maxlength="24"'))}${field("Rază", unit("settings.zone_radius_m", s.zone_radius_m, "m", 'min="50" max="50000"'))}</div>
-      <div class="loc">${field("Latitudine", input("settings.zone_lat", s.zone_lat, 'data-kind="coord" inputmode="decimal"'))}
-        ${field("Longitudine", input("settings.zone_lon", s.zone_lon, 'data-kind="coord" inputmode="decimal"'))}
-        <button class="btn" type="button" data-pick="zone"><svg class="i"><use href="#i-map"/></svg>Alege pe hartă</button></div>
-      ${segOf("settings.zone_when", s.zone_when, [["intrare", "La intrare"], ["iesire", "La ieșire"], ["ambele", "Amândouă"]]).replace(/data-seg=/g, "data-rerender data-seg=")}
-      ${s.zone_when !== "iesire" ? `<label class="f"><span>Mesaj la intrare</span></label>${textArea("settings.msg_enter", s.msg_enter, [...VARS.common, ...VARS.sentinel])}` : ""}
-      ${s.zone_when !== "intrare" ? `<label class="f"><span>Mesaj la ieșire</span></label>${textArea("settings.msg_exit", s.msg_exit, [...VARS.common, ...VARS.sentinel])}` : ""}` : ""}
+  <div class="group"><h4>${T("Zonă", "Area")}</h4>
+    ${toggle("settings.zone_on", s.zone_on, T("Anunță la intrarea sau ieșirea dintr-o zonă", "Tell me when someone enters or leaves an area"), T("Doar pentru poziții mai precise decât raza zonei (GPS, advert).", "Only for positions more precise than the area's radius (GPS, advert)."))}
+    ${s.zone_on ? `<div class="field-row">${field(T("Nume", "Name"), input("settings.zone_name", s.zone_name, 'maxlength="24"'))}${field(T("Rază", "Radius"), unit("settings.zone_radius_m", s.zone_radius_m, "m", 'min="50" max="50000"'))}</div>
+      <div class="loc">${field(T("Latitudine", "Latitude"), input("settings.zone_lat", s.zone_lat, 'data-kind="coord" inputmode="decimal"'))}
+        ${field(T("Longitudine", "Longitude"), input("settings.zone_lon", s.zone_lon, 'data-kind="coord" inputmode="decimal"'))}
+        <button class="btn" type="button" data-pick="zone"><svg class="i"><use href="#i-map"/></svg>${T("Alege pe hartă", "Pick on the map")}</button></div>
+      ${segOf("settings.zone_when", s.zone_when, [["intrare", T("La intrare", "On enter")], ["iesire", T("La ieșire", "On exit")], ["ambele", T("Amândouă", "Both")]]).replace(/data-seg=/g, "data-rerender data-seg=")}
+      ${s.zone_when !== "iesire" ? `<label class="f"><span>${T("Mesaj la intrare", "Message on enter")}</span></label>${textArea("settings.msg_enter", s.msg_enter, [...VARS.common, ...VARS.sentinel])}` : ""}
+      ${s.zone_when !== "intrare" ? `<label class="f"><span>${T("Mesaj la ieșire", "Message on exit")}</span></label>${textArea("settings.msg_exit", s.msg_exit, [...VARS.common, ...VARS.sentinel])}` : ""}` : ""}
   </div>
   ${targetsForm(s)}`.replace('data-k="settings.zone_on"', 'data-k="settings.zone_on" data-rerender');
 }
 
 /* --- Mesaj programat --- */
 function scheduleForm(s) {
-  return `<div class="group"><h4>Când</h4>
-    ${field("Ora", input("settings.time", s.time, 'type="time"'))}
-    <div class="days" role="group" aria-label="Zile">${DAYS.map((l, i) => `<button type="button" data-day="${i}" aria-pressed="${s.days.includes(i)}" aria-label="${["luni","marți","miercuri","joi","vineri","sâmbătă","duminică"][i]}">${l}</button>`).join("")}</div>
+  return `<div class="group"><h4>${T("Când", "When")}</h4>
+    ${field(T("Ora", "Time"), input("settings.time", s.time, 'type="time"'))}
+    <div class="days" role="group" aria-label="${T("Zile", "Days")}">${DAYS.map((l, i) => `<button type="button" data-day="${i}" aria-pressed="${s.days.includes(i)}" aria-label="${DAY_NAMES[i]}">${l}</button>`).join("")}</div>
   </div>
-  <div class="group"><h4>Mesaj</h4>${textArea("settings.text", s.text, VARS.common)}</div>
+  <div class="group"><h4>${T("Mesaj", "Message")}</h4>${textArea("settings.text", s.text, VARS.common)}</div>
   ${targetsForm(s)}`;
 }
 
 /* --- shared: where alerts and scheduled messages go --- */
+const SEARCH = T("Caută în contactele radioului", "Search the radio's contacts");
+const NONE_FOUND = `<p class="hint" style="padding:10px 12px;margin:0">${T("Niciun contact găsit.", "No contact found.")}</p>`;
 function targetsForm(s) {
-  const chOpts = `<option value="">Niciun canal</option>` + channels.list.map(c =>
+  const chOpts = `<option value="">${T("Niciun canal", "No channel")}</option>` + channels.list.map(c =>
     `<option value="${c.idx}" ${c.idx === s.notify_channel ? "selected" : ""}>${esc(c.name)}</option>`).join("") +
-    (s.notify_channel != null && !channels.list.find(c => c.idx === s.notify_channel) ? `<option value="${s.notify_channel}" selected>canalul ${s.notify_channel}</option>` : "");
+    (s.notify_channel != null && !channels.list.find(c => c.idx === s.notify_channel) ? `<option value="${s.notify_channel}" selected>${T("canalul", "channel")} ${s.notify_channel}</option>` : "");
   const pub = channels.list.find(c => c.idx === s.notify_channel && /public|^#/i.test(c.name));
-  return `<div class="group"><h4>Unde trimite</h4>
-    <label class="f"><span>Canal</span><select class="field" id="chanSel" ${channels.connected ? "" : "disabled"}>${chOpts}</select></label>
-    ${!edit.draft.device_id ? `<p class="hint">Alege întâi radioul, ca să-i văd canalele.</p>` : !channels.connected ? `<p class="hint">Radioul nu e conectat acum; canalele apar când se conectează.</p>` : ""}
-    ${pub ? `<p class="hint warn">${esc(pub.name)} e un canal public: îl văd toți. Pentru grupul tău folosește canalul privat.</p>` : ""}
-    <label class="f"><span>Prin DM către</span></label>
+  return `<div class="group"><h4>${T("Unde trimite", "Where it sends")}</h4>
+    <label class="f"><span>${T("Canal", "Channel")}</span><select class="field" id="chanSel" ${channels.connected ? "" : "disabled"}>${chOpts}</select></label>
+    ${!edit.draft.device_id ? `<p class="hint">${T("Alege întâi radioul, ca să-i văd canalele.", "Pick the radio first, so its channels can be read.")}</p>` : !channels.connected ? `<p class="hint">${NOT_CONNECTED}</p>` : ""}
+    ${pub ? `<p class="hint warn">${esc(pub.name)} ${T("e un canal public: îl văd toți. Pentru grupul tău folosește canalul privat.", "is a public channel: everyone sees it. For your group, use the private channel.")}</p>` : ""}
+    <label class="f"><span>${T("Prin DM către", "By DM to")}</span></label>
     <div class="chips" id="dmChips">${s.notify_dm.map(k => { const n = contacts.find(c => c.pubkey === k); return `<span class="chip">${esc(n?.name || k.slice(0, 8))}
-      <button type="button" class="icon-btn" style="width:18px;height:18px;border:0;background:none" data-undm="${k}" aria-label="Scoate"><svg class="i x"><use href="#i-x"/></svg></button></span>`; }).join("")}</div>
-    <div class="picker"><input class="field" id="dmSearch" placeholder="Caută în contactele radioului" autocomplete="off" aria-label="Caută destinatar">
+      <button type="button" class="icon-btn" style="width:18px;height:18px;border:0;background:none" data-undm="${k}" aria-label="${T("Scoate", "Remove")}"><svg class="i x"><use href="#i-x"/></svg></button></span>`; }).join("")}</div>
+    <div class="picker"><input class="field" id="dmSearch" placeholder="${SEARCH}" autocomplete="off" aria-label="${T("Caută destinatar", "Search for a recipient")}">
       <div class="results" id="dmResults" hidden></div></div>
-    ${!s.notify_dm.length && s.notify_channel == null ? `<p class="hint warn" style="margin-top:8px">Alege cel puțin un canal sau un destinatar, altfel botul nu are unde trimite.</p>` : ""}
+    ${!s.notify_dm.length && s.notify_channel == null ? `<p class="hint warn" style="margin-top:8px">${T("Alege cel puțin un canal sau un destinatar, altfel botul nu are unde trimite.", "Pick at least one channel or recipient, otherwise the bot has nowhere to send.")}</p>` : ""}
   </div>`;
 }
 
@@ -699,7 +722,7 @@ function wireExtra() {
   const d = edit.draft, s = d.settings, body = $("edBody");
   body.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => {
     const zone = b.dataset.pick === "zone";
-    pick(zone ? "Atinge harta în centrul zonei" : "Atinge harta acolo unde e casa", ll => {
+    pick(zone ? T("Atinge harta în centrul zonei", "Tap the map at the centre of the area") : T("Atinge harta acolo unde e casa", "Tap the map where home is"), ll => {
       if (zone) { s.zone_lat = +ll.lat.toFixed(5); s.zone_lon = +ll.lng.toFixed(5); }
       else { s.home_lat = +ll.lat.toFixed(5); s.home_lon = +ll.lng.toFixed(5); }
       renderBotBody();
@@ -733,7 +756,7 @@ function wireExtra() {
       const q = $("dmSearch").value.trim().toLowerCase();
       const rows = contacts.filter(c => c.type === 1 && !s.notify_dm.includes(c.pubkey) && (!q || (c.name || "").toLowerCase().includes(q))).slice(0, 40);
       $("dmResults").innerHTML = rows.map(c => `<button type="button" class="result" data-adddm="${c.pubkey}"><span>${esc(c.name || c.pubkey.slice(0, 8))}</span><span>${esc(NODE_TYPES[c.type] || "")}</span></button>`).join("")
-        || `<p class="hint" style="padding:10px 12px;margin:0">Niciun contact găsit.</p>`;
+        || NONE_FOUND;
       $("dmResults").hidden = false;
     };
     $("dmSearch").onfocus = show; $("dmSearch").oninput = e => { e.stopPropagation(); show(); };
@@ -753,8 +776,8 @@ async function preview() {
     const r = await api("/api/admin/preview", { method: "POST", body: { type: d.type, name: d.name, settings: d.settings } });
     if (!$("pv")) return;
     $("pv").innerHTML = r.messages.length ? r.messages.map(m => `<div class="bubble"><small>${esc(m.when)}</small><span>${esc(m.text)}</span></div>`).join("")
-      : `<p class="hint" style="margin:0">Nimic de trimis cu setările astea.</p>`;
-    if (d.type === "schedule") $("pvSub").textContent = r.next ? `Următorul: ${r.next}. Nimic nu pleacă pe radio acum.` : "Nu e aleasă nicio zi.";
+      : `<p class="hint" style="margin:0">${T("Nimic de trimis cu setările astea.", "Nothing to send with these settings.")}</p>`;
+    if (d.type === "schedule") $("pvSub").textContent = r.next ? T(`Următorul: ${r.next}. Nimic nu pleacă pe radio acum.`, `Next: ${r.next}. Nothing goes on the air now.`) : T("Nu e aleasă nicio zi.", "No day is picked.");
   } catch {}
 }
 
@@ -764,7 +787,7 @@ async function saveBot() {
   $("edSave").disabled = true;
   try {
     const r = await api("/api/admin/bots", { method: "POST", body });
-    toast(d.id ? "Salvat. Botul a repornit cu setările noi." : `${d.name} a fost creat`);
+    toast(d.id ? T("Salvat. Botul a repornit cu setările noi.", "Saved. The bot restarted with the new settings.") : T(`${d.name} a fost creat`, `${d.name} was created`));
     await loadOverview();
     openBot(ov.bots.find(b => b.id === r.id));
   } catch (err) { if (err.message !== "auth") toast(err.message, true); }
@@ -773,7 +796,7 @@ async function saveBot() {
 
 /* ================= radios ================= */
 function openDevice(dev) {
-  const d = dev ? clone(dev) : { id: null, name: ov.devices.length ? "Radio WiFi" : "Cardputer", transport: ov.devices.length ? "tcp" : "serial",
+  const d = dev ? clone(dev) : { id: null, name: ov.devices.length ? T("Radio WiFi", "WiFi radio") : T("Radio USB", "USB radio"), transport: ov.devices.length ? "tcp" : "serial",
                                   serial_port: ov.serial_ports[0]?.port || "COM4", tcp_host: "", tcp_port: 5000 };
   edit = { kind: "device", draft: d };
   renderDevice();
@@ -785,26 +808,26 @@ function renderDevice() {
   const ports = ov.serial_ports.map(p => p.port);
   const portOpts = [...new Set([...(d.serial_port ? [d.serial_port] : []), ...ports])].map(p => {
     const info = ov.serial_ports.find(x => x.port === p);
-    return `<option value="${esc(p)}" ${p === d.serial_port ? "selected" : ""}>${esc(p)}${info ? ` · ${esc(info.desc)}` : " · nu e conectat acum"}</option>`; }).join("");
-  shell(d.id ? d.name : "Radio nou", d.id ? (st?.connected ? `Conectat · ${st.radio || ""}` : st?.idle ? "Niciun bot pe el, deci nu e conectat" : `Deconectat${st?.error ? " · " + st.error : ""}`)
-        : "Un radio MeshCore în modul companion", `d-${d.transport === "tcp" ? "tcp" : "serial"}`, `
+    return `<option value="${esc(p)}" ${p === d.serial_port ? "selected" : ""}>${esc(p)}${info ? ` · ${esc(info.desc)}` : T(" · nu e conectat acum", " · not plugged in now")}</option>`; }).join("");
+  shell(d.id ? d.name : T("Radio nou", "New radio"), d.id ? (st?.connected ? T("Conectat · ", "Connected · ") + (st.radio || "") : st?.idle ? T("Niciun bot pe el, deci nu e conectat", "No bot on it, so it is not connected") : T("Deconectat", "Disconnected") + (st?.error ? " · " + st.error : ""))
+        : T("Un radio MeshCore în modul companion", "A MeshCore radio in companion mode"), `d-${d.transport === "tcp" ? "tcp" : "serial"}`, `
     <div class="group">
-      ${field("Nume", input("name", d.name, 'maxlength="24"'))}
-      <label class="f"><span>Conexiune</span></label>
+      ${field(T("Nume", "Name"), input("name", d.name, 'maxlength="24"'))}
+      <label class="f"><span>${T("Conexiune", "Connection")}</span></label>
       ${segOf("transport", d.transport, [["serial", "USB (serial)"], ["tcp", "WiFi (TCP)"]])}
       ${d.transport === "serial" ? `
-        <label class="f"><span>Port</span><select class="field" id="portSel">${portOpts}<option value="__other">Alt port…</option></select></label>
-        <div id="portOther" hidden>${field("Port", input("serial_port", d.serial_port, 'placeholder="COM5 sau /dev/ttyUSB0"'))}</div>
-        <p class="hint">Radioul trebuie să fie în modul companion (pe Cardputer: <b>boot companion</b>).</p>` : `
-        <div class="field-row">${field("Adresă", input("tcp_host", d.tcp_host, 'placeholder="192.168.1.50" inputmode="url"'))}${field("Port", input("tcp_port", d.tcp_port, 'type="number" min="1" max="65535"'))}</div>
-        <div class="note"><svg class="i"><use href="#i-info"/></svg><span>Conexiunea WiFi nu are parolă: ține radioul doar în rețeaua de acasă și dă-i IP fix din router.</span></div>`}
+        <label class="f"><span>Port</span><select class="field" id="portSel">${portOpts}<option value="__other">${T("Alt port…", "Another port…")}</option></select></label>
+        <div id="portOther" hidden>${field("Port", input("serial_port", d.serial_port, `placeholder="${T("COM5 sau /dev/ttyUSB0", "COM5 or /dev/ttyUSB0")}"`))}</div>
+        <p class="hint">${T("Radioul trebuie să fie în modul companion (pe Cardputer: <b>boot companion</b>).", "The radio must run companion firmware (on a Cardputer: <b>boot companion</b>).")}</p>` : `
+        <div class="field-row">${field(T("Adresă", "Address"), input("tcp_host", d.tcp_host, 'placeholder="192.168.1.50" inputmode="url"'))}${field("Port", input("tcp_port", d.tcp_port, 'type="number" min="1" max="65535"'))}</div>
+        <div class="note"><svg class="i"><use href="#i-info"/></svg><span>${T("Conexiunea WiFi nu are parolă: ține radioul doar în rețeaua de acasă și dă-i IP fix din router.", "The WiFi connection has no password: keep the radio on your home network only and give it a fixed IP in your router.")}</span></div>`}
     </div>
-    ${d.id ? `<div class="group"><h4>Boți pe radioul ăsta</h4>${bots.length ? bots.map(b => `<button class="row" data-gobot="${b.id}">
+    ${d.id ? `<div class="group"><h4>${T("Boți pe radioul ăsta", "Bots on this radio")}</h4>${bots.length ? bots.map(b => `<button class="row" data-gobot="${b.id}">
       <span class="glyph ${b.enabled ? "" : "off"}"><svg class="i"><use href="#t-${esc(b.type)}"/></svg></span>
-      <span style="min-width:0"><span class="r-name">${esc(b.name)}</span><span class="r-meta">${esc(b.label)}${b.enabled ? "" : " · oprit"}</span></span><span></span></button>`).join("")
-      : `<p class="hint" style="margin:0">Niciunul. Un radio se conectează doar când are cel puțin un bot pornit.</p>`}</div>
-    <div id="devExtra"><div class="group"><p class="hint" style="margin:0">Citesc canalele radioului…</p></div></div>` : ""}`,
-    footer(!!d.id, d.id ? "Salvează" : "Adaugă radioul"));
+      <span style="min-width:0"><span class="r-name">${esc(b.name)}</span><span class="r-meta">${esc(b.label)}${b.enabled ? "" : T(" · oprit", " · off")}</span></span><span></span></button>`).join("")
+      : `<p class="hint" style="margin:0">${T("Niciunul. Un radio se conectează doar când are cel puțin un bot pornit.", "None. A radio connects only when it has at least one bot switched on.")}</p>`}</div>
+    <div id="devExtra"><div class="group"><p class="hint" style="margin:0">${T("Citesc canalele radioului…", "Reading the radio's channels…")}</p></div></div>` : ""}`,
+    footer(!!d.id, d.id ? T("Salvează", "Save") : T("Adaugă radioul", "Add the radio")));
   if (d.id) loadDevExtra(d.id);
   wireInputs();
   $("edBody").addEventListener("click", e => {
@@ -819,16 +842,16 @@ function renderDevice() {
     $("edSave").disabled = true;
     try {
       const r = await api("/api/admin/devices", { method: "POST", body: d });
-      toast(d.id ? "Salvat. Radioul se reconectează." : `${d.name} a fost adăugat`);
+      toast(d.id ? T("Salvat. Radioul se reconectează.", "Saved. The radio is reconnecting.") : T(`${d.name} a fost adăugat`, `${d.name} was added`));
       await loadOverview(); openDevice(ov.devices.find(x => x.id === r.id));
     } catch (err) { if (err.message !== "auth") toast(err.message, true); }
     finally { if ($("edSave")) $("edSave").disabled = false; }
   };
   wireDelete(async () => {
     await api(`/api/admin/devices/${d.id}`, { method: "DELETE" });
-    toast(`${d.name} a fost șters; boții lui au rămas fără radio`); closeEditor(); loadOverview();
+    toast(T(`${d.name} a fost șters; boții lui au rămas fără radio`, `${d.name} was deleted; its bots have no radio now`)); closeEditor(); loadOverview();
   });
-  if ($("edDel") && bots.length) $("edAsk").querySelector(".ask").textContent = `Boții lui (${bots.length}) rămân fără radio. Sigur?`;
+  if ($("edDel") && bots.length) $("edAsk").querySelector(".ask").textContent = T(`Boții lui (${bots.length}) rămân fără radio. Sigur?`, `Its bots (${bots.length}) will have no radio. Sure?`);
 }
 
 /* --- radio: phone guide and channels --- */
@@ -836,7 +859,7 @@ let devChan = { mode: "new", name: "", key: "" }, devInfo = null;
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); }
   catch { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
-  toast("Copiat");
+  toast(T("Copiat", "Copied"));
 }
 async function loadDevExtra(did) {
   try { devInfo = await api(`/api/admin/devices/${did}/channels`); } catch { devInfo = { connected: false, channels: [] }; }
@@ -846,44 +869,49 @@ function drawDevExtra(did, shown = {}) {
   const box = $("devExtra"); if (!box) return;
   const i = devInfo;
   if (!i.connected) {
-    box.innerHTML = `<div class="group"><h4>Pe telefon și canale</h4><p class="hint" style="margin:0">Radioul nu e conectat acum. Pornește un bot pe el; când se conectează, aici apar advertul, ghidul pentru telefon și canalele.</p></div>`;
+    box.innerHTML = `<div class="group"><h4>${T("Pe telefon și canale", "Phone and channels")}</h4><p class="hint" style="margin:0">${T("Radioul nu e conectat acum. Pornește un bot pe el; când se conectează, aici apar advertul, ghidul pentru telefon și canalele.", "The radio is not connected right now. Switch a bot on for it; once it connects, the advert, the phone guide and the channels show up here.")}</p></div>`;
     return;
   }
   const pk = i.pubkey || "";
-  box.innerHTML = `<div class="group"><h4>Adaugă botul pe telefon</h4>
-      <ol class="steps-list">
+  const radio = `<b>${esc(i.radio || T("radioul", "the radio"))}</b>`;
+  box.innerHTML = `<div class="group"><h4>${T("Adaugă botul pe telefon", "Add the bot on a phone")}</h4>
+      <ol class="steps-list">${T(`
         <li>Apasă <b>Anunță-te acum</b>: radioul își trimite advertul în rețea.</li>
-        <li>Pe telefon, în aplicația MeshCore, la <b>Contacte</b> apare <b>${esc(i.radio || "radioul")}</b>. Dacă nu apare în câteva minute, mai trimite un advert.</li>
+        <li>Pe telefon, în aplicația MeshCore, la <b>Contacte</b> apare ${radio}. Dacă nu apare în câteva minute, mai trimite un advert.</li>
         <li>Deschide contactul și permite-i <b>locația prin telemetrie</b> (Settings → Telemetry → Location, doar pentru contactele alese).</li>
-        <li>Trimite-i un DM: <b>ping</b>. Apoi adaugă telefonul pe hartă, din „Adaugă membru”.</li></ol>
-      <div class="keybox"><code title="Cheia publică a radioului">${esc(pk.slice(0, 16))}…${esc(pk.slice(-8))}</code>
-        <button class="btn small-btn" type="button" id="copyPk">Copiază cheia publică</button></div>
-      <p class="hint">Cheia publică îți arată că ai adăugat radioul potrivit: primele caractere trebuie să fie aceleași și în aplicație.</p>
-      <button class="btn dark" type="button" id="advert"><svg class="i"><use href="#i-signal"/></svg>Anunță-te acum</button>
+        <li>Trimite-i un DM: <b>ping</b>. Apoi adaugă telefonul pe hartă, din „Adaugă membru”.</li>`, `
+        <li>Press <b>Advertise now</b>: the radio sends its advert to the mesh.</li>
+        <li>On the phone, in the MeshCore app, ${radio} shows up under <b>Contacts</b>. If it doesn't within a few minutes, send another advert.</li>
+        <li>Open the contact and allow it <b>location by telemetry</b> (Settings → Telemetry → Location, for chosen contacts only).</li>
+        <li>Send it a DM: <b>ping</b>. Then add the phone to the map with “Add member”.</li>`)}</ol>
+      <div class="keybox"><code title="${T("Cheia publică a radioului", "The radio's public key")}">${esc(pk.slice(0, 16))}…${esc(pk.slice(-8))}</code>
+        <button class="btn small-btn" type="button" id="copyPk">${T("Copiază cheia publică", "Copy the public key")}</button></div>
+      <p class="hint">${T("Cheia publică îți arată că ai adăugat radioul potrivit: primele caractere trebuie să fie aceleași și în aplicație.", "The public key tells you that you added the right radio: the first characters must match in the app.")}</p>
+      <button class="btn dark" type="button" id="advert"><svg class="i"><use href="#i-signal"/></svg>${T("Anunță-te acum", "Advertise now")}</button>
     </div>
-    <div class="group"><h4>Canale pe radio</h4>
+    <div class="group"><h4>${T("Canale pe radio", "Channels on the radio")}</h4>
       ${i.channels.map(c => `<div class="chan"><span><b>${esc(c.name)}</b><span class="kind ${c.kind === "private" ? "" : "open"}">${KIND[c.kind]}</span>
-          <small>${c.listeners.length ? "ascultă: " + c.listeners.map(esc).join(", ") : "niciun bot nu ascultă aici"}</small>
-          ${shown[c.idx] ? `<span class="keybox"><code>${esc(shown[c.idx])}</code><button class="btn small-btn" type="button" data-copy="${esc(shown[c.idx])}">Copiază</button></span>` : ""}</span>
-        <span class="acts">${c.kind === "private" && !shown[c.idx] ? `<button class="btn small-btn" type="button" data-showkey="${c.idx}">Cheia</button>` : ""}
-          <span data-ask="${c.idx}" hidden><button class="btn small-btn" type="button" data-no="${c.idx}">Nu</button><button class="btn small-btn solid-bad" type="button" data-yes="${c.idx}">Șterge</button></span>
-          <button class="icon-btn" type="button" data-delchan="${c.idx}" aria-label="Șterge canalul ${esc(c.name)}"><svg class="i"><use href="#i-trash"/></svg></button></span></div>`).join("")
-        || `<p class="hint">Niciun canal.</p>`}
+          <small>${c.listeners.length ? T("ascultă: ", "listening: ") + c.listeners.map(esc).join(", ") : T("niciun bot nu ascultă aici", "no bot listens here")}</small>
+          ${shown[c.idx] ? `<span class="keybox"><code>${esc(shown[c.idx])}</code><button class="btn small-btn" type="button" data-copy="${esc(shown[c.idx])}">${T("Copiază", "Copy")}</button></span>` : ""}</span>
+        <span class="acts">${c.kind === "private" && !shown[c.idx] ? `<button class="btn small-btn" type="button" data-showkey="${c.idx}">${T("Cheia", "Key")}</button>` : ""}
+          <span data-ask="${c.idx}" hidden><button class="btn small-btn" type="button" data-no="${c.idx}">${T("Nu", "No")}</button><button class="btn small-btn solid-bad" type="button" data-yes="${c.idx}">${T("Șterge", "Delete")}</button></span>
+          <button class="icon-btn" type="button" data-delchan="${c.idx}" aria-label="${T("Șterge canalul", "Delete channel")} ${esc(c.name)}"><svg class="i"><use href="#i-trash"/></svg></button></span></div>`).join("")
+        || `<p class="hint">${T("Niciun canal.", "No channels.")}</p>`}
       <div style="margin-top:14px">
-        <div class="seg" role="group" aria-label="Fel de canal">
-          ${[["new", "Privat nou"], ["join", "Privat existent"], ["hashtag", "Canal #"]].map(([v, l]) => `<button type="button" data-cm="${v}" aria-pressed="${devChan.mode === v}">${l}</button>`).join("")}</div>
-        <p class="hint">${devChan.mode === "new" ? "Pentru grupul tău: generez o cheie nouă, pe care o dai membrilor ca să intre în canal." :
-          devChan.mode === "join" ? "Grupul are deja un canal privat: scrie numele lui și lipește cheia (32 de caractere)." :
-          "Canal deschis: cheia se calculează din nume, deci oricine îl știe poate intra. Numele începe cu #."}</p>
-        <label class="f"><span>Nume</span><input class="field" id="chName" maxlength="31" placeholder="${devChan.mode === "hashtag" ? "#bucuresti" : "familia"}" value="${esc(devChan.name)}"></label>
-        ${devChan.mode === "join" ? `<label class="f"><span>Cheia</span><input class="field" id="chKey" placeholder="32 de caractere 0-9 a-f" value="${esc(devChan.key)}" autocomplete="off" spellcheck="false"></label>` : ""}
-        <button class="btn" type="button" id="addChan"><svg class="i"><use href="#i-plus"/></svg>Adaugă canalul</button>
+        <div class="seg" role="group" aria-label="${T("Fel de canal", "Kind of channel")}">
+          ${[["new", T("Privat nou", "New private")], ["join", T("Privat existent", "Existing private")], ["hashtag", T("Canal #", "# channel")]].map(([v, l]) => `<button type="button" data-cm="${v}" aria-pressed="${devChan.mode === v}">${l}</button>`).join("")}</div>
+        <p class="hint">${devChan.mode === "new" ? T("Pentru grupul tău: generez o cheie nouă, pe care o dai membrilor ca să intre în canal.", "For your group: a new key is generated, which you give to members so they can join.") :
+          devChan.mode === "join" ? T("Grupul are deja un canal privat: scrie numele lui și lipește cheia (32 de caractere).", "Your group already has a private channel: type its name and paste the key (32 characters).") :
+          T("Canal deschis: cheia se calculează din nume, deci oricine îl știe poate intra. Numele începe cu #.", "Open channel: the key comes from the name, so anyone who knows it can join. The name starts with #.")}</p>
+        <label class="f"><span>${T("Nume", "Name")}</span><input class="field" id="chName" maxlength="31" placeholder="${devChan.mode === "hashtag" ? T("#bucuresti", "#london") : T("familia", "family")}" value="${esc(devChan.name)}"></label>
+        ${devChan.mode === "join" ? `<label class="f"><span>${T("Cheia", "Key")}</span><input class="field" id="chKey" placeholder="${T("32 de caractere 0-9 a-f", "32 characters 0-9 a-f")}" value="${esc(devChan.key)}" autocomplete="off" spellcheck="false"></label>` : ""}
+        <button class="btn" type="button" id="addChan"><svg class="i"><use href="#i-plus"/></svg>${T("Adaugă canalul", "Add the channel")}</button>
       </div>
     </div>`;
   $("copyPk").onclick = () => copyText(pk);
   $("advert").onclick = async () => {
     const b = $("advert"); b.disabled = true;
-    try { await api(`/api/admin/devices/${did}/advert`, { method: "POST" }); toast("Advert trimis. Pe telefon, botul apare la Contacte în câteva minute."); }
+    try { await api(`/api/admin/devices/${did}/advert`, { method: "POST" }); toast(T("Advert trimis. Pe telefon, botul apare la Contacte în câteva minute.", "Advert sent. On the phone, the bot shows up under Contacts within a few minutes.")); }
     catch (err) { if (err.message !== "auth") toast(err.message, true); }
     setTimeout(() => { if ($("advert")) $("advert").disabled = false; }, 30000);     // adverts flood the mesh: not more than one in 30 s
   };
@@ -897,19 +925,19 @@ function drawDevExtra(did, shown = {}) {
   box.querySelectorAll("[data-delchan]").forEach(b => b.onclick = () => { b.hidden = true; box.querySelector(`[data-ask="${b.dataset.delchan}"]`).hidden = false; });
   box.querySelectorAll("[data-no]").forEach(b => b.onclick = () => drawDevExtra(did, shown));
   box.querySelectorAll("[data-yes]").forEach(b => b.onclick = async () => {
-    try { await api(`/api/admin/devices/${did}/channels/${b.dataset.yes}`, { method: "DELETE" }); toast("Canalul a fost șters de pe radio"); await loadOverview(); loadDevExtra(did); }
+    try { await api(`/api/admin/devices/${did}/channels/${b.dataset.yes}`, { method: "DELETE" }); toast(T("Canalul a fost șters de pe radio", "The channel was removed from the radio")); await loadOverview(); loadDevExtra(did); }
     catch (err) { if (err.message !== "auth") toast(err.message, true); } });
   $("addChan").onclick = async () => {
     let name = $("chName").value.trim();
     if (devChan.mode === "hashtag" && name && !name.startsWith("#")) name = "#" + name;
-    if (devChan.mode !== "hashtag" && name.startsWith("#")) { toast("Un canal privat nu începe cu #", true); return; }
+    if (devChan.mode !== "hashtag" && name.startsWith("#")) { toast(T("Un canal privat nu începe cu #", "A private channel doesn't start with #"), true); return; }
     const key = devChan.mode === "join" ? $("chKey").value.trim() : null;
-    if (devChan.mode === "join" && !key) { toast("Lipește cheia canalului", true); return; }
+    if (devChan.mode === "join" && !key) { toast(T("Lipește cheia canalului", "Paste the channel key"), true); return; }
     $("addChan").disabled = true;
     try {
       const r = await api(`/api/admin/devices/${did}/channels`, { method: "POST", body: { name, key } });
       devChan = { mode: devChan.mode, name: "", key: "" };
-      toast(`Canalul ${r.name} e pe radio`);
+      toast(T(`Canalul ${r.name} e pe radio`, `Channel ${r.name} is on the radio`));
       devInfo = await api(`/api/admin/devices/${did}/channels`);
       channels = { did: null, list: [], connected: false };          // bot editors reload the list
       drawDevExtra(did, r.key ? { ...shown, [r.idx]: r.key } : shown);
@@ -922,17 +950,17 @@ function openAdmins() {
   edit = { kind: "admins", draft: ov.admins.map(a => a.pubkey) };
   const render = () => {
     const sel = edit.draft;
-    shell("Admini", "Pot comanda boții prin DM, ca membrii hărții", "a-users", `
-      <div class="group"><p class="hint" style="margin-top:0">Membrii hărții pot deja comanda boții. Adaugă aici alte dispozitive de încredere, de exemplu telefonul tău.</p>
+    shell(T("Admini", "Admins"), T("Pot comanda boții prin DM, ca membrii hărții", "They can command the bots by DM, like map members"), "a-users", `
+      <div class="group"><p class="hint" style="margin-top:0">${T("Membrii hărții pot deja comanda boții. Adaugă aici alte dispozitive de încredere, de exemplu telefonul tău.", "Map members can already command the bots. Add other trusted devices here, for example your phone.")}</p>
         <div class="chips">${sel.map(k => { const n = contacts.find(c => c.pubkey === k); return `<span class="chip">${esc(n?.name || k.slice(0, 8))}
-          <button type="button" class="icon-btn" style="width:18px;height:18px;border:0;background:none" data-unadm="${k}" aria-label="Scoate"><svg class="i x"><use href="#i-x"/></svg></button></span>`; }).join("") || `<span class="hint">Niciun admin.</span>`}</div>
-        <div class="picker"><input class="field" id="admSearch" placeholder="Caută în contactele radioului" autocomplete="off" aria-label="Caută contact"><div class="results" id="admResults" hidden></div></div>
+          <button type="button" class="icon-btn" style="width:18px;height:18px;border:0;background:none" data-unadm="${k}" aria-label="${T("Scoate", "Remove")}"><svg class="i x"><use href="#i-x"/></svg></button></span>`; }).join("") || `<span class="hint">${T("Niciun admin.", "No admins.")}</span>`}</div>
+        <div class="picker"><input class="field" id="admSearch" placeholder="${SEARCH}" autocomplete="off" aria-label="${T("Caută contact", "Search contacts")}"><div class="results" id="admResults" hidden></div></div>
       </div>`, footer(false));
     const show = () => {
       const q = $("admSearch").value.trim().toLowerCase();
       $("admResults").innerHTML = contacts.filter(c => c.type === 1 && !sel.includes(c.pubkey) && (!q || (c.name || "").toLowerCase().includes(q))).slice(0, 40)
         .map(c => `<button type="button" class="result" data-addadm="${c.pubkey}"><span>${esc(c.name || c.pubkey.slice(0, 8))}</span><span>companion</span></button>`).join("")
-        || `<p class="hint" style="padding:10px 12px;margin:0">Niciun contact găsit.</p>`;
+        || NONE_FOUND;
       $("admResults").hidden = false;
     };
     $("admSearch").onfocus = show; $("admSearch").oninput = show;
@@ -942,7 +970,7 @@ function openAdmins() {
     $("edBody").querySelectorAll("[data-unadm]").forEach(b => b.onclick = () => { edit.draft = sel.filter(k => k !== b.dataset.unadm); render(); });
     $("edCancel").onclick = closeEditor;
     $("edSave").onclick = async () => {
-      try { await api("/api/admin/admins", { method: "POST", body: { pubkeys: edit.draft } }); toast("Adminii au fost salvați"); await loadOverview(); closeEditor(); }
+      try { await api("/api/admin/admins", { method: "POST", body: { pubkeys: edit.draft } }); toast(T("Adminii au fost salvați", "Admins saved")); await loadOverview(); closeEditor(); }
       catch (err) { if (err.message !== "auth") toast(err.message, true); }
     };
   };
@@ -952,19 +980,36 @@ function openAdmins() {
 /* ================= password ================= */
 function openPassword() {
   edit = { kind: "password" };
-  shell("Parolă", "Parola acestei pagini", "a-key", `<form id="pwForm" class="group" autocomplete="on">
+  shell(T("Parolă", "Password"), T("Parola acestei pagini", "This page's password"), "a-key", `<form id="pwForm" class="group" autocomplete="on">
     <input type="text" autocomplete="username" value="meshbot" hidden>
-    ${field("Parola actuală", `<input class="field" type="password" id="pwOld" autocomplete="current-password" required>`)}
-    ${field("Parola nouă", `<input class="field" type="password" id="pwNew" autocomplete="new-password" minlength="8" required>`)}
-    ${field("Repetă parola nouă", `<input class="field" type="password" id="pwNew2" autocomplete="new-password" required>`)}
+    ${field(T("Parola actuală", "Current password"), `<input class="field" type="password" id="pwOld" autocomplete="current-password" required>`)}
+    ${field(T("Parola nouă", "New password"), `<input class="field" type="password" id="pwNew" autocomplete="new-password" minlength="8" required>`)}
+    ${field(T("Repetă parola nouă", "Repeat the new password"), `<input class="field" type="password" id="pwNew2" autocomplete="new-password" required>`)}
     <div class="err" id="pwErr" role="alert"></div>
-    <p class="hint">După schimbare, celelalte dispozitive trebuie să intre din nou.</p></form>`, footer(false, "Schimbă parola"));
+    <p class="hint">${T("După schimbare, celelalte dispozitive trebuie să intre din nou.", "After the change, other devices have to log in again.")}</p></form>`, footer(false, T("Schimbă parola", "Change the password")));
   $("edCancel").onclick = closeEditor;
   $("edSave").onclick = async () => {
-    if ($("pwNew").value !== $("pwNew2").value) { $("pwErr").textContent = "Parolele noi nu se potrivesc."; return; }
+    if ($("pwNew").value !== $("pwNew2").value) { $("pwErr").textContent = T("Parolele noi nu se potrivesc.", "The new passwords don't match."); return; }
     try { await api("/api/auth/password", { method: "POST", body: { old: $("pwOld").value, password: $("pwNew").value } });
-          toast("Parola a fost schimbată"); closeEditor(); }
+          toast(T("Parola a fost schimbată", "Password changed")); closeEditor(); }
     catch (err) { $("pwErr").textContent = err.message; }
+  };
+}
+
+/* ================= language ================= */
+function openLang() {
+  edit = { kind: "lang", draft: ov.lang };
+  shell("Limbă · Language", T("Pentru pagini, jurnal și ce trimit boții", "For the pages, the log and what the bots send"), "a-lang", `<div class="group">
+    ${segOf("lang", ov.lang, [["ro", "Română"], ["en", "English"]])}
+    <p class="hint">${T("Răspunsurile boților pe rețea vor fi în limba aleasă. Comenzile merg în ambele limbi (unde / where, acum / now). Textele pe care le-ai scris tu în boți rămân cum sunt.",
+      "The bots' replies on the mesh will be in the chosen language. Commands work in both languages (where / unde, now / acum). Texts you wrote in your bots stay as they are.")}</p></div>`, footer(false));
+  $("edBody").onclick = e => { const b = e.target.closest("[data-seg]"); if (!b) return; edit.draft = b.dataset.v;
+    $("edBody").querySelectorAll("[data-seg]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); };
+  $("edCancel").onclick = closeEditor;
+  $("edSave").onclick = async () => {
+    if (edit.draft === ov.lang) { closeEditor(); return; }
+    try { await api("/api/admin/lang", { method: "POST", body: { lang: edit.draft } }); location.reload(); }
+    catch (err) { if (err.message !== "auth") toast(err.message, true); }
   };
 }
 

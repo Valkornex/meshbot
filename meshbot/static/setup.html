@@ -91,6 +91,10 @@
   .done-list li:first-child { border-top: 0; }
   .done-list svg { color: var(--ok); }
   .done-list li.skip svg { color: var(--ink-3); }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .lang { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(20,23,28,.05); }
+  .lang button { height: 28px; min-width: 38px; border: 0; border-radius: 999px; background: transparent; font-weight: 700; font-size: 12px; color: var(--ink-2); }
+  .lang button[aria-pressed="true"] { background: var(--ink); color: #fff; }
   .ver { margin-top: 12px; font-size: 11.5px; color: var(--ink-3); }
   .leaflet-control-attribution { background: rgba(255,255,255,.7) !important; font: 11px "Manrope", sans-serif; }
   body.pickable #map { cursor: crosshair; }
@@ -115,7 +119,8 @@
 <div id="map" aria-hidden="true"></div>
 
 <main id="card" class="plate">
-  <div class="brand"><img class="brand-mark" src="/brand/mark-128.png" alt="" width="44" height="44">MeshBot</div>
+  <div class="top"><div class="brand"><img class="brand-mark" src="/brand/mark-128.png" alt="" width="44" height="44">MeshBot</div>
+    <div class="lang" role="group" aria-label="Limba / Language"><button type="button" data-lang="ro">RO</button><button type="button" data-lang="en">EN</button></div></div>
   <div class="steps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div id="stepHost"></div>
   <div class="ver" id="ver"></div>
@@ -124,20 +129,38 @@
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+let LANG = "ro";
+const T = (ro, en) => LANG === "en" ? en : ro;
 async function api(path, body) {
   const res = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || "eroare");
+  if (!res.ok) throw new Error(data.detail || T("eroare", "error"));
   return data;
 }
 
-const map = L.map("map", { zoomControl: false }).setView([45.9, 24.9], 7);     // Romania
-L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-  { maxNativeZoom: 16, maxZoom: 19, attribution: "© Esri, HERE, Garmin, © OpenStreetMap" }).addTo(map);
+const map = makeMap();
+function makeMap() {
+  const m = L.map("map", { zoomControl: false }).setView([45.9, 24.9], 7);     // Romania
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    { maxNativeZoom: 16, maxZoom: 19, attribution: "© Esri, HERE, Garmin, © OpenStreetMap" }).addTo(m);
+  return m;
+}
 let homeMark = null;
 
 const S = { step: 0, device: { name: "Radio", transport: "serial", serial_port: "", tcp_host: "", tcp_port: 5000 },
-            tested: null, home: null, skipRadio: false };
+            tested: null, home: null, skipRadio: false, version: "", loggedIn: false };
+
+function setLang(l, save) {
+  LANG = l; document.documentElement.lang = l;
+  document.title = T("MeshBot · prima pornire", "MeshBot · first run");
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l));
+  $("ver").textContent = S.version ? T("versiunea ", "version ") + S.version : "";
+  if (save && S.loggedIn) api("/api/admin/lang", { lang: l }).catch(() => {});
+}
+document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
+  if (S.step === 1) readRadio();
+  setLang(b.dataset.lang, true); setStep(S.step);
+});
 
 function setStep(n) {
   S.step = n;
@@ -145,25 +168,27 @@ function setStep(n) {
   document.body.classList.toggle("pickable", n === 2);
   [stepPassword, stepRadio, stepHome, stepDone][n]();
 }
+const kicker = n => T(`Pasul ${n} din 4`, `Step ${n} of 4`);
 
 /* 1. password */
 function stepPassword() {
   $("stepHost").innerHTML = `<div class="step">
-    <div class="kicker">Pasul 1 din 4</div><h1>Bun venit.</h1>
-    <p class="lead">MeshBot îți arată pe o hartă privată unde sunt dispozitivele tale MeshCore și rulează boți pe radioul tău. Începem cu o parolă: pozițiile oamenilor sunt date personale, așa că totul stă în spatele ei.</p>
+    <div class="kicker">${kicker(1)}</div><h1>${T("Bun venit.", "Welcome.")}</h1>
+    <p class="lead">${T("MeshBot îți arată pe o hartă privată unde sunt dispozitivele tale MeshCore și rulează boți pe radioul tău. Începem cu o parolă: pozițiile oamenilor sunt date personale, așa că totul stă în spatele ei.",
+      "MeshBot shows your MeshCore devices on a private map and runs bots on your radio. We start with a password: people's positions are personal data, so everything sits behind it.")}</p>
     <form id="pwForm">
       <input type="text" autocomplete="username" value="meshbot" hidden>
-      <label class="f"><span>Parolă (cel puțin 8 caractere)</span><input class="field" type="password" id="pw1" autocomplete="new-password" minlength="8" required></label>
-      <label class="f"><span>Repetă parola</span><input class="field" type="password" id="pw2" autocomplete="new-password" required></label>
+      <label class="f"><span>${T("Parolă (cel puțin 8 caractere)", "Password (at least 8 characters)")}</span><input class="field" type="password" id="pw1" autocomplete="new-password" minlength="8" required></label>
+      <label class="f"><span>${T("Repetă parola", "Repeat the password")}</span><input class="field" type="password" id="pw2" autocomplete="new-password" required></label>
       <div class="err" id="err" role="alert"></div>
-      <div class="actions"><span class="grow"></span><button class="btn dark" type="submit" id="go">Continuă</button></div>
+      <div class="actions"><span class="grow"></span><button class="btn dark" type="submit" id="go">${T("Continuă", "Continue")}</button></div>
     </form></div>`;
   $("pw1").focus();
   $("pwForm").onsubmit = async e => {
     e.preventDefault();
-    if ($("pw1").value !== $("pw2").value) { $("err").textContent = "Parolele nu se potrivesc."; return; }
+    if ($("pw1").value !== $("pw2").value) { $("err").textContent = T("Parolele nu se potrivesc.", "The passwords don't match."); return; }
     $("go").disabled = true;
-    try { await api("/api/auth/setup", { password: $("pw1").value }); setStep(1); }
+    try { await api("/api/auth/setup", { password: $("pw1").value, lang: LANG }); S.loggedIn = true; setStep(1); }
     catch (err) { $("err").textContent = err.message; $("go").disabled = false; }
   };
 }
@@ -171,54 +196,59 @@ function stepPassword() {
 /* 2. radio */
 let ports = [];
 async function loadPorts() { try { ports = await api("/api/setup/ports"); } catch { ports = []; } }
+function readRadio() {
+  const d = S.device; if (!$("dname")) return;
+  d.name = $("dname").value.trim() || "Radio";
+  if (d.transport === "serial") d.serial_port = ($("port").value || $("portOther").value).trim();
+  else { d.tcp_host = $("host").value.trim(); d.tcp_port = +$("tport").value || 5000; }
+}
 async function stepRadio() {
   await loadPorts();
   const d = S.device;
   if (!d.serial_port && ports.length) d.serial_port = ports[0].port;
   const t = S.tested;
   $("stepHost").innerHTML = `<div class="step">
-    <div class="kicker">Pasul 2 din 4</div><h1>Radioul botului</h1>
-    <p class="lead">Un radio MeshCore în modul <b>companion</b>, legat prin USB de calculatorul ăsta sau în aceeași rețea WiFi.</p>
-    <div class="seg" role="group" aria-label="Conexiune">
+    <div class="kicker">${kicker(2)}</div><h1>${T("Radioul botului", "The bot's radio")}</h1>
+    <p class="lead">${T("Un radio MeshCore în modul <b>companion</b>, legat prin USB de calculatorul ăsta sau în aceeași rețea WiFi.",
+      "A MeshCore radio in <b>companion</b> mode, plugged into this computer by USB or on the same WiFi network.")}</p>
+    <div class="seg" role="group" aria-label="${T("Conexiune", "Connection")}">
       <button type="button" data-t="serial" aria-pressed="${d.transport === "serial"}">USB</button>
       <button type="button" data-t="tcp" aria-pressed="${d.transport === "tcp"}">WiFi</button></div>
     ${d.transport === "serial" ? `
       <label class="f"><span>Port</span><div class="inline">
         <select class="field" id="port">${ports.map(p => `<option value="${esc(p.port)}" ${p.port === d.serial_port ? "selected" : ""}>${esc(p.port)} · ${esc(p.desc)}</option>`).join("")}
-          <option value="" ${!ports.length ? "selected" : ""}>${ports.length ? "Alt port…" : "Niciun port găsit"}</option></select>
-        <button class="btn" type="button" id="rescan" aria-label="Caută din nou porturile"><svg class="i"><use href="#i-refresh"/></svg></button></div></label>
-      <label class="f" id="portOtherWrap" ${ports.find(p => p.port === d.serial_port) ? "hidden" : ""}><span>Port scris de mână</span>
-        <input class="field" id="portOther" placeholder="COM5 sau /dev/ttyUSB0" value="${esc(d.serial_port)}"></label>` : `
-      <div class="row2"><label class="f"><span>Adresă IP</span><input class="field" id="host" placeholder="192.168.1.50" value="${esc(d.tcp_host)}" inputmode="url"></label>
+          <option value="" ${!ports.length ? "selected" : ""}>${ports.length ? T("Alt port…", "Another port…") : T("Niciun port găsit", "No port found")}</option></select>
+        <button class="btn" type="button" id="rescan" aria-label="${T("Caută din nou porturile", "Look for ports again")}"><svg class="i"><use href="#i-refresh"/></svg></button></div></label>
+      <label class="f" id="portOtherWrap" ${ports.find(p => p.port === d.serial_port) ? "hidden" : ""}><span>${T("Port scris de mână", "Port, typed by hand")}</span>
+        <input class="field" id="portOther" placeholder="${T("COM5 sau /dev/ttyUSB0", "COM5 or /dev/ttyUSB0")}" value="${esc(d.serial_port)}"></label>` : `
+      <div class="row2"><label class="f"><span>${T("Adresă IP", "IP address")}</span><input class="field" id="host" placeholder="192.168.1.50" value="${esc(d.tcp_host)}" inputmode="url"></label>
         <label class="f"><span>Port</span><input class="field" id="tport" type="number" min="1" max="65535" value="${esc(d.tcp_port)}"></label></div>
-      <p class="hint">Conexiunea WiFi nu are parolă: ține radioul doar în rețeaua de acasă.</p>`}
-    <label class="f"><span>Nume, ca să-l recunoști</span><input class="field" id="dname" maxlength="24" value="${esc(d.name)}"></label>
-    ${t ? (t.ok ? `<div class="result"><span class="dot"></span><span><b>Găsit: ${esc(t.name || "radio MeshCore")}</b><small>Răspunde și e gata de folosit.</small></span></div>`
-      : `<div class="result bad"><span class="dot"></span><span><b>Nu l-am găsit</b><small>${esc(t.error || "")}</small>
-          <ul class="tips">${d.transport === "serial" ? `<li>Radioul trebuie să fie în modul companion (pe Cardputer: <b>boot companion</b>).</li>
-          <li>Închide alte programe care folosesc portul (flasher, consolă serială).</li><li>Încearcă alt cablu USB, unele sunt doar de încărcare.</li>`
-          : `<li>Verifică IP-ul în router și că radioul e pornit.</li><li>Firmware-ul trebuie să fie „companion WiFi”.</li>`}</ul></span></div>`) : ""}
+      <p class="hint">${T("Conexiunea WiFi nu are parolă: ține radioul doar în rețeaua de acasă.", "The WiFi connection has no password: keep the radio on your home network only.")}</p>`}
+    <label class="f"><span>${T("Nume, ca să-l recunoști", "A name, so you recognise it")}</span><input class="field" id="dname" maxlength="24" value="${esc(d.name)}"></label>
+    ${t ? (t.ok ? `<div class="result"><span class="dot"></span><span><b>${T("Găsit: ", "Found: ")}${esc(t.name || T("radio MeshCore", "MeshCore radio"))}</b><small>${T("Răspunde și e gata de folosit.", "It answers and is ready to use.")}</small></span></div>`
+      : `<div class="result bad"><span class="dot"></span><span><b>${T("Nu l-am găsit", "Not found")}</b><small>${esc(t.error || "")}</small>
+          <ul class="tips">${d.transport === "serial" ? T(`<li>Radioul trebuie să fie în modul companion (pe Cardputer: <b>boot companion</b>).</li>
+          <li>Închide alte programe care folosesc portul (flasher, consolă serială).</li><li>Încearcă alt cablu USB, unele sunt doar de încărcare.</li>`,
+          `<li>The radio must run companion firmware (on a Cardputer: <b>boot companion</b>).</li>
+          <li>Close other programs using the port (flasher, serial console).</li><li>Try another USB cable; some only charge.</li>`)
+          : T(`<li>Verifică IP-ul în router și că radioul e pornit.</li><li>Firmware-ul trebuie să fie „companion WiFi”.</li>`,
+              `<li>Check the IP in your router and that the radio is on.</li><li>The firmware must be "companion WiFi".</li>`)}</ul></span></div>`) : ""}
     <div class="err" id="err" role="alert"></div>
-    <div class="actions"><button class="btn link" type="button" id="skip">Mai târziu</button><span class="grow"></span>
-      <button class="btn" type="button" id="test"><svg class="i"><use href="#i-radar"/></svg>Testează</button>
-      <button class="btn dark" type="button" id="next" ${t && t.ok ? "" : "disabled"}>Continuă</button></div></div>`;
+    <div class="actions"><button class="btn link" type="button" id="skip">${T("Mai târziu", "Later")}</button><span class="grow"></span>
+      <button class="btn" type="button" id="test"><svg class="i"><use href="#i-radar"/></svg>${T("Testează", "Test")}</button>
+      <button class="btn dark" type="button" id="next" ${t && t.ok ? "" : "disabled"}>${T("Continuă", "Continue")}</button></div></div>`;
 
-  const read = () => {
-    d.name = $("dname").value.trim() || "Radio";
-    if (d.transport === "serial") d.serial_port = ($("port").value || $("portOther").value).trim();
-    else { d.tcp_host = $("host").value.trim(); d.tcp_port = +$("tport").value || 5000; }
-  };
-  document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { read(); d.transport = b.dataset.t; S.tested = null; stepRadio(); });
+  document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { readRadio(); d.transport = b.dataset.t; S.tested = null; stepRadio(); });
   if ($("port")) $("port").onchange = () => { $("portOtherWrap").hidden = !!$("port").value; S.tested = null; $("next").disabled = true; };
-  if ($("rescan")) $("rescan").onclick = () => { read(); stepRadio(); };
+  if ($("rescan")) $("rescan").onclick = () => { readRadio(); stepRadio(); };
   $("stepHost").oninput = e => { if (e.target.id !== "dname") { S.tested = null; $("next").disabled = true; } };
   $("test").onclick = async () => {
-    read(); $("err").textContent = "";
-    $("test").disabled = true; $("test").classList.add("spin"); $("test").lastChild.textContent = "Caut…";
+    readRadio(); $("err").textContent = "";
+    $("test").disabled = true; $("test").classList.add("spin"); $("test").lastChild.textContent = T("Caut…", "Looking…");
     try { S.tested = await api("/api/setup/test", d); if (S.tested.ok && S.tested.lat != null) S.home = S.home || [S.tested.lat, S.tested.lon]; stepRadio(); }
-    catch (err) { $("err").textContent = err.message; $("test").disabled = false; $("test").classList.remove("spin"); $("test").lastChild.textContent = "Testează"; }
+    catch (err) { $("err").textContent = err.message; $("test").disabled = false; $("test").classList.remove("spin"); $("test").lastChild.textContent = T("Testează", "Test"); }
   };
-  $("next").onclick = () => { read(); S.skipRadio = false; setStep(2); };
+  $("next").onclick = () => { readRadio(); S.skipRadio = false; setStep(2); };
   $("skip").onclick = () => { S.skipRadio = true; setStep(2); };
 }
 
@@ -227,26 +257,27 @@ function drawHome() {
   if (homeMark) { map.removeLayer(homeMark); homeMark = null; }
   if (!S.home) return;
   homeMark = L.marker(S.home, { icon: L.divIcon({ className: "", html: '<div class="homepin"></div>', iconSize: [18, 18] }) })
-    .bindTooltip("acasă", { permanent: true, direction: "top", offset: [0, -10] }).addTo(map);
+    .bindTooltip(T("acasă", "home"), { permanent: true, direction: "top", offset: [0, -10] }).addTo(map);
 }
 function stepHome() {
   const h = S.home;
   $("stepHost").innerHTML = `<div class="step">
-    <div class="kicker">Pasul 3 din 4</div><h1>Unde e acasă?</h1>
-    <p class="lead">Membrii auziți de radio direct, fără repetoare, sunt aproape de el. Botul îi pune aici pe hartă.</p>
-    <div class="pick-note">${h ? `<span class="coords">${h[0].toFixed(5)}, ${h[1].toFixed(5)}</span>` : "Atinge harta acolo unde stă radioul."}</div>
-    ${h ? `<p class="hint">Poți muta punctul atingând din nou harta.</p>` : ""}
-    <button class="btn" type="button" id="geo">Folosește locația mea</button>
+    <div class="kicker">${kicker(3)}</div><h1>${T("Unde e acasă?", "Where is home?")}</h1>
+    <p class="lead">${T("Membrii auziți de radio direct, fără repetoare, sunt aproape de el. Botul îi pune aici pe hartă.",
+      "Members the radio hears directly, without repeaters, are close to it. The bot puts them here on the map.")}</p>
+    <div class="pick-note">${h ? `<span class="coords">${h[0].toFixed(5)}, ${h[1].toFixed(5)}</span>` : T("Atinge harta acolo unde stă radioul.", "Tap the map where the radio is.")}</div>
+    ${h ? `<p class="hint">${T("Poți muta punctul atingând din nou harta.", "Tap the map again to move the point.")}</p>` : ""}
+    <button class="btn" type="button" id="geo">${T("Folosește locația mea", "Use my location")}</button>
     <div class="err" id="err" role="alert"></div>
-    <div class="actions"><button class="btn link" type="button" id="back">Înapoi</button><span class="grow"></span>
-      <button class="btn link" type="button" id="skip">Sari peste</button>
-      <button class="btn dark" type="button" id="next" ${h ? "" : "disabled"}>Continuă</button></div></div>`;
+    <div class="actions"><button class="btn link" type="button" id="back">${T("Înapoi", "Back")}</button><span class="grow"></span>
+      <button class="btn link" type="button" id="skip">${T("Sari peste", "Skip")}</button>
+      <button class="btn dark" type="button" id="next" ${h ? "" : "disabled"}>${T("Continuă", "Continue")}</button></div></div>`;
   drawHome();
   if (h) map.setView(h, Math.max(map.getZoom(), 14));
   $("geo").onclick = () => {
-    if (!navigator.geolocation) { $("err").textContent = "Browserul nu poate da locația."; return; }
+    if (!navigator.geolocation) { $("err").textContent = T("Browserul nu poate da locația.", "The browser can't give a location."); return; }
     navigator.geolocation.getCurrentPosition(p => { S.home = [p.coords.latitude, p.coords.longitude]; stepHome(); },
-      () => { $("err").textContent = "Locația nu e disponibilă; atinge harta."; }, { timeout: 8000 });
+      () => { $("err").textContent = T("Locația nu e disponibilă; atinge harta.", "Location isn't available; tap the map."); }, { timeout: 8000 });
   };
   $("back").onclick = () => setStep(1);
   $("skip").onclick = () => { S.home = null; drawHome(); finish(); };
@@ -264,17 +295,19 @@ async function finish() {
 function stepDone() {
   const item = (ok, text) => `<li class="${ok ? "" : "skip"}"><svg class="i"><use href="#${ok ? "i-check" : "i-minus"}"/></svg>${text}</li>`;
   $("stepHost").innerHTML = `<div class="step">
-    <div class="kicker">Pasul 4 din 4</div><h1>Gata.</h1>
-    <p class="lead">Am creat botul <b>Localizator</b>. Adaugă-ți dispozitivele pe hartă din contactele radioului; pentru GPS, pe fiecare dispozitiv permite locația pentru contactul botului.</p>
-    <ul class="done-list">${item(true, "Parola e setată")}
-      ${item(!S.skipRadio, S.skipRadio ? "Radioul îl adaugi din pagina Boți" : `Radio: ${esc(S.device.name)}`)}
-      ${item(!!S.home, S.home ? "Acasă e pe hartă" : "Acasă o poți seta din botul Localizator")}</ul>
-    <div class="actions"><a class="btn" href="/boti">Boți și radiouri</a><span class="grow"></span><a class="btn dark" href="/">Deschide harta</a></div></div>`;
+    <div class="kicker">${kicker(4)}</div><h1>${T("Gata.", "Done.")}</h1>
+    <p class="lead">${T("Am creat botul <b>Localizator</b>. Adaugă-ți dispozitivele pe hartă din contactele radioului; pentru GPS, pe fiecare dispozitiv permite locația pentru contactul botului.",
+      "The <b>Locator</b> bot is ready. Add your devices to the map from the radio's contacts; for GPS, on each device allow location for the bot's contact.")}</p>
+    <ul class="done-list">${item(true, T("Parola e setată", "Password set"))}
+      ${item(!S.skipRadio, S.skipRadio ? T("Radioul îl adaugi din pagina Boți", "Add the radio from the Bots page") : `Radio: ${esc(S.device.name)}`)}
+      ${item(!!S.home, S.home ? T("Acasă e pe hartă", "Home is on the map") : T("Acasă o poți seta din botul Localizator", "You can set home in the Locator bot"))}</ul>
+    <div class="actions"><a class="btn" href="/boti">${T("Boți și radiouri", "Bots and radios")}</a><span class="grow"></span><a class="btn dark" href="/">${T("Deschide harta", "Open the map")}</a></div></div>`;
 }
 
 (async () => {
   const st = await api("/api/setup/state");
-  $("ver").textContent = `versiunea ${st.version}`;
+  S.version = st.version; S.loggedIn = st.logged_in;
+  setLang(st.lang || ((navigator.language || "").toLowerCase().startsWith("ro") ? "ro" : "en"), false);
   if (st.setup_done && st.has_password) { location.href = "/"; return; }
   if (!st.has_password) setStep(0);
   else if (!st.logged_in) location.href = "/boti?next=/setup";

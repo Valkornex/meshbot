@@ -2,86 +2,100 @@
 
 # MeshBot
 
-O hartă privată, live, pentru dispozitivele tale MeshCore, plus boți care rulează pe radioul tău.
-Botul stă lângă un radio MeshCore în modul **companion** (pe USB sau WiFi), află unde sunt dispozitivele
-grupului tău și le arată pe o hartă pe care o vezi doar tu, cu parolă.
+[Română](README.ro.md) · **English**
 
-Totul rulează la tine acasă: pozițiile nu pleacă pe internet și nu apar în rețeaua publică.
+A private, live map of your MeshCore devices, plus bots that run on your own radio.
+The bot sits next to a MeshCore radio in **companion** mode (over USB or WiFi), finds out where your group's
+devices are and shows them on a map that only you can see, behind a password.
 
-## Ce îți trebuie
+Everything runs at home: positions don't go to the internet and don't show up on the public mesh.
 
-- **Un radio MeshCore cu firmware companion**, dedicat botului:
-  - **pe USB:** de exemplu Heltec V3/V4, LilyGO T3-S3, RAK4631 sau Cardputer;
-  - **pe WiFi:** o placă ESP32 cu firmware „companion WiFi”.
-- **Un calculator pornit mereu**, pe care stă botul: Raspberry Pi, un mini-PC, un server sau PC-ul tău. Radioul trebuie să ajungă la un repetor din zonă.
-- **Pe dispozitivele urmărite, locația permisă pentru contactul botului:** în aplicația MeshCore, Settings → Telemetry → Location.
+## What you need
 
-## Instalare
+- **A MeshCore radio with companion firmware**, dedicated to the bot:
+  - **over USB:** for example Heltec V3/V4, LilyGO T3-S3, RAK4631 or Cardputer;
+  - **over WiFi:** an ESP32 board with "companion WiFi" firmware.
+- **A computer that is always on** to run the bot: a Raspberry Pi, a mini PC, a server or your own PC. The radio has to reach a repeater in your area.
+- **On the tracked devices, location allowed for the bot's contact:** in the MeshCore app, Settings → Telemetry → Location.
+
+## Install
 
 ### Raspberry Pi / Linux (Debian, Ubuntu, Raspberry Pi OS)
 ```
-git clone <adresa proiectului> meshbot && cd meshbot
+git clone <project address> meshbot && cd meshbot
 sudo sh scripts/install-linux.sh
 ```
-Scriptul instalează MeshBot ca serviciu, care pornește singur după restart. Datele stau în `/var/lib/meshbot`.
-Jurnalul se vede cu `journalctl -u meshbot -f`.
+The script installs MeshBot as a service that starts on its own after a reboot. Data lives in `/var/lib/meshbot`.
+Follow the log with `journalctl -u meshbot -f`.
 
 ### Docker
 ```
 docker compose up -d
 ```
-Pentru un radio pe USB, decomentează secțiunea `devices` din `docker-compose.yml`. Merge pe Linux; Docker Desktop pe Windows nu poate da acces la porturile COM.
-Un radio pe WiFi merge oriunde. Datele stau în `./data`.
+For a USB radio, uncomment the `devices` section in `docker-compose.yml`. This works on Linux; Docker Desktop on Windows can't pass COM ports through.
+A WiFi radio works anywhere. Data lives in `./data`.
 
 ### Windows
-Instalează Python 3.11 sau mai nou de pe python.org și bifează „Add python.exe to PATH”. Apoi dă dublu-clic pe `scripts\start-windows.bat`.
+Install Python 3.11 or newer from python.org and tick "Add python.exe to PATH". Then double-click `scripts\start-windows.bat`.
 
-## Prima pornire
+## First run
 
-Deschide `http://<calculatorul>:8080`. Un ghid în 4 pași te duce prin configurare:
-1. **Parola.** Toată aplicația stă în spatele ei, pentru că pozițiile oamenilor sunt date personale.
-2. **Radioul.** USB sau WiFi; butonul „Testează” verifică dacă răspunde.
-3. **Acasă.** Unde apar membrii auziți direct de radio.
-4. **Gata.** Se creează botul **Localizator**.
+Open `http://<the computer>:8080`. A 4-step guide walks you through setup:
+1. **Password.** The whole app sits behind it, because people's positions are personal data.
+2. **Radio.** USB or WiFi; the "Test" button checks that it answers.
+3. **Home.** Where members heard directly by the radio show up.
+4. **Done.** The **Locator** bot is created.
 
-Apoi adaugi membrii pe hartă din contactele radioului.
+Pick the language (English or Romanian) on the first screen; change it any time on the Bots page → Access → Language.
+It applies to the pages, the log and the replies the bots send on the mesh.
 
-## Cum află pozițiile
+Then add members to the map from the radio's contacts.
 
-1. **GPS prin telemetrie.** Botul cere, prin mesaj direct criptat, poziția fiecărui membru. Răspunde doar dispozitivul care a permis locația pentru contactul botului.
-2. **Din advert.** Repetoarele și dispozitivele care își anunță poziția.
-3. **Aproximativ, după repetor.** Pentru dispozitive fără GPS se folosește repetorul prin care sunt auzite. Pe hartă apar cu un cerc mare punctat.
-4. **Acasă.** Dispozitivele auzite direct, fără repetoare, sunt lângă bot.
+## How positions are found
 
-## Boți și radiouri (pagina „Boți”)
+1. **GPS by telemetry.** The bot asks each member for its position with an encrypted direct message. Only devices that allowed location for the bot's contact answer.
+2. **From the advert.** Repeaters and devices that announce their position.
+3. **Approximate, by repeater.** For devices without GPS, the repeater they are heard through is used. On the map they get a large dotted circle.
+4. **Home.** Devices heard directly, without repeaters, are near the bot.
 
-- **Radiouri**: fiecare radio, pe USB sau WiFi (IP + port 5000). Un radio se conectează doar când are cel puțin un bot pornit.
-- **Boți**: patru tipuri. Mai mulți pot rula pe același radio; la un DM răspunde botul care știe comanda.
-  - **Localizator**: cere pozițiile și le pune pe hartă. Comenzi prin DM: `ping`, `unde`, `acum`.
-  - **Asistent**: comenzile tale, cuvânt → răspuns, cu `{nume}`, `{ora}`, `{membri}`, `{unde}`…
-  - **Santinelă**: anunță intrarea sau ieșirea dintr-o zonă, ori un membru care nu mai e auzit.
-  - **Mesaj programat**: un mesaj la oră fixă, pe canalul tău privat sau prin DM.
-- **Admini**: alte dispozitive care pot comanda boții, pe lângă membrii hărții.
+## Bots and radios (the "Bots" page)
 
-## Fii cuminte cu rețeaua
+- **Radios**: each radio, over USB or WiFi (IP + port 5000). A radio connects only when it has at least one bot switched on.
+- **Bots**: four kinds. Several can run on the same radio; a DM is answered by the bot that knows the command.
+  - **Locator**: asks for positions and puts them on the map. DM commands: `ping`, `where`, `now` (also `unde`, `acum`).
+  - **Assistant**: your own commands, word → reply, with `{name}`, `{time}`, `{members}`, `{where}`…
+  - **Sentinel**: tells you when someone enters or leaves an area, or a member goes quiet.
+  - **Scheduled message**: a message at a set time, on your private channel or by DM.
+- **Admins**: other devices that can command the bots, besides the map members.
 
-Airtime-ul e comun: fiecare cerere și fiecare mesaj ocupă frecvența pentru toți. De aceea MeshBot impune câteva limite:
-- caută membrii cel mult o dată la 10 minute;
-- fiecare bot trimite cel mult 20 de mesaje pe oră;
-- avertizează când alegi un canal public.
+## Channels and phones
 
-Nu pune boți pe canalele publice fără acordul comunității.
+- **Channels come from the radio.** The radio's page reads them straight from the connected radio; the app keeps no list and no keys.
+  From there you add a new private channel (a key is generated for you to give the group), join an existing one (paste its key) or add a `#` channel.
+- **Bots on channels.** The Locator and the Assistant can listen on the channels you pick. On a channel they answer only commands starting with `!`
+  (`!ping`, `!where`), at most once every 30 seconds. The Locator answers on private channels only.
+- **The bot on a phone.** The "Advertise now" button sends the radio's advert; the page shows the steps: the contact shows up in the MeshCore app,
+  you allow it location by telemetry and send it `ping`.
 
-## Siguranță
+## Be kind to the mesh
 
-- **Parola:** aplicația cere parolă pentru tot. Doar un hash al ei se păstrează în baza de date.
-- **Acces de afară:** nu expune aplicația direct pe internet. Pentru acces din afară folosește o rețea privată, de exemplu Tailscale sau WireGuard.
-- **Radioul WiFi:** conexiunea companion nu are parolă. Ține radioul doar în rețeaua de acasă.
+Airtime is shared: every request and every message takes up the frequency for everyone. That's why MeshBot sets a few limits:
+- it looks for members at most once every 10 minutes;
+- each bot sends at most 20 messages an hour;
+- it warns you when you pick a public channel.
 
-## Setări avansate
+Don't put bots on public channels without the community's agreement.
 
-Variabile de mediu: `MESHBOT_HOST` (implicit `127.0.0.1`, iar în Docker `0.0.0.0`), `MESHBOT_PORT` (implicit 8080) și `MESHBOT_DATA` (folderul bazei de date).
+## Safety
 
-## Licență
+- **Password:** the app asks for a password for everything. Only a hash of it is kept in the database.
+- **Access from outside:** don't expose the app directly to the internet. For remote access use a private network, such as Tailscale or WireGuard.
+- **WiFi radio:** the companion connection has no password. Keep the radio on your home network only.
 
-MIT, vezi [LICENSE](LICENSE).
+## Advanced settings
+
+Environment variables: `MESHBOT_HOST` (default `127.0.0.1`, in Docker `0.0.0.0`), `MESHBOT_PORT` (default 8080) and `MESHBOT_DATA` (the database folder).
+
+## License
+
+MIT, see [LICENSE](LICENSE).

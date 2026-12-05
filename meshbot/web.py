@@ -10,16 +10,17 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from meshcore import MeshCore
 from pydantic import BaseModel
 
 from . import auth
 from . import config as config_mod
-from .bots import TYPES, render
+from .bots import TYPES, render, values
 from . import __version__
 from .db import Store
+from .i18n import LANGS, lang, set_lang, tr
 from .manager import Manager
 
 STATIC = Path(__file__).parent / "static"
@@ -27,6 +28,7 @@ log = logging.getLogger("meshbot")
 
 cfg = config_mod.load()
 store = Store(cfg.db_path)
+set_lang(store.get("lang"))
 clients: set[WebSocket] = set()
 
 
@@ -66,8 +68,14 @@ async def guard(request: Request, call_next):
     path = request.url.path
     if path.startswith("/api/") and not path.startswith(OPEN_API):
         if not auth.valid_token(store, request.cookies.get(auth.COOKIE)):
-            return JSONResponse({"detail": "autentificare necesară"}, status_code=401)
+            return JSONResponse({"detail": tr("autentificare necesară", "login required")}, status_code=401)
     return await call_next(request)
+
+
+def _html(file: str) -> HTMLResponse:
+    """The page, in the install's language: the scripts read it from <html lang>."""
+    html = (STATIC / file).read_text(encoding="utf-8").replace('<html lang="ro">', f'<html lang="{lang()}">', 1)
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
 
 def _page(request: Request, file: str, here: str):
@@ -77,7 +85,7 @@ def _page(request: Request, file: str, here: str):
         return RedirectResponse(f"/boti?next={here}")
     if not store.get("setup_done") and file != "bot.html":    # the login lives on bot.html: never loop
         return RedirectResponse("/setup")
-    return FileResponse(STATIC / file, headers={"Cache-Control": "no-cache"})
+    return _html(file)
 
 
 # ==== map ===================================================================================
@@ -95,7 +103,7 @@ async def bots_page(request: Request):
 async def setup_page(request: Request):
     if store.get("setup_done") and auth.has_password(store):
         return RedirectResponse("/")
-    return FileResponse(STATIC / "setup.html", headers={"Cache-Control": "no-cache"})
+    return _html("setup.html")
 
 
 @app.get("/api/state")
@@ -130,9 +138,9 @@ class NewMember(BaseModel):
 async def add_member(m: NewMember):
     key = m.pubkey.strip().lower()
     if not re.fullmatch(r"[0-9a-f]{64}", key):
-        raise HTTPException(400, "cheia publică trebuie să aibă 64 de caractere")
+        raise HTTPException(400, tr("cheia publică trebuie să aibă 64 de caractere", "the public key must be 64 characters"))
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", m.color):
-        raise HTTPException(400, "culoarea trebuie să arate ca #e4572e")
+        raise HTTPException(400, tr("culoarea trebuie să arate ca #e4572e", "the colour must look like #e4572e"))
     store.add_member(key, m.label.strip()[:32] or key[:8], m.color)
     manager.poll_now()
     await broadcast({"type": "members"})
@@ -170,11 +178,12 @@ async def ws(websocket: WebSocket):
 class Password(BaseModel):
     password: str
     old: str | None = None
+    lang: str | None = None         # first run only: the language picked in the setup guide
 
 
 def require_login(request: Request) -> None:
     if not auth.valid_token(store, request.cookies.get(auth.COOKIE)):
-        raise HTTPException(401, "autentificare necesară")
+        raise HTTPException(401, tr("autentificare necesară", "login required"))
 
 
 def _login(response: Response) -> None:
@@ -184,7 +193,7 @@ def _login(response: Response) -> None:
 
 def _strong(pw: str) -> None:
     if len(pw) < 8:
-        raise HTTPException(400, "parola trebuie să aibă cel puțin 8 caractere")
+        raise HTTPException(400, tr("parola trebuie să aibă cel puțin 8 caractere", "the password needs at least 8 characters"))
 
 
 @app.get("/api/auth")
@@ -196,8 +205,10 @@ async def auth_state(request: Request):
 @app.post("/api/auth/setup")
 async def auth_setup(body: Password, response: Response):
     if auth.has_password(store):
-        raise HTTPException(409, "parola e deja setată")
+        raise HTTPException(409, tr("parola e deja setată", "the password is already set"))
     _strong(body.password)
+    if body.lang in LANGS:
+        store.put("lang", set_lang(body.lang))
     auth.set_password(store, body.password)
     _login(response)
     return {"ok": True}
@@ -207,7 +218,7 @@ async def auth_setup(body: Password, response: Response):
 async def auth_login(body: Password, response: Response):
     if not auth.check_password(store, body.password):
         await asyncio.sleep(1.5)                     # slows down guessing
-        raise HTTPException(401, "parolă greșită")
+        raise HTTPException(401, tr("parolă greșită", "wrong password"))
     _login(response)
     return {"ok": True}
 
@@ -222,7 +233,7 @@ async def auth_logout(response: Response):
 async def auth_change(body: Password, response: Response):
     if not auth.check_password(store, body.old or ""):
         await asyncio.sleep(1.5)
-        raise HTTPException(401, "parola actuală e greșită")
+        raise HTTPException(401, tr("parola actuală e greșită", "the current password is wrong"))
     _strong(body.password)
     auth.set_password(store, body.password)
     _login(response)
@@ -250,11 +261,11 @@ async def overview():
     bots = []
     for b in store.bots():
         rb = running.get(b["id"])
-        bots.append({**b, "label": TYPES[b["type"]].LABEL if b["type"] in TYPES else b["type"],
+        bots.append({**b, "label": TYPES[b["type"]].label() if b["type"] in TYPES else b["type"],
                      "running": bool(rb and rb.link.connected)})
     admins = [{"pubkey": k, "name": (store.node(k) or {}).get("name")} for k in manager.admins()]
-    types = [{"type": t, "label": c.LABEL, "blurb": c.BLURB, "defaults": c.DEFAULTS} for t, c in TYPES.items()]
-    return {"types": types, "devices": devices, "bots": bots, "admins": admins, "serial_ports": _serial_ports(),
+    types = [{"type": t, "label": c.label(), "blurb": c.blurb(), "defaults": c.defaults()} for t, c in TYPES.items()]
+    return {"lang": lang(), "types": types, "devices": devices, "bots": bots, "admins": admins, "serial_ports": _serial_ports(),
             "members": [{"pubkey": m["pubkey"], "label": m["label"], "color": m["color"]} for m in store.members()]}
 
 
@@ -271,28 +282,28 @@ def _device_row(d: DeviceIn) -> dict:
     """Checks a radio from the page and returns the row to store."""
     name = d.name.strip()[:24]
     if not name:
-        raise HTTPException(400, "dă-i un nume radioului")
+        raise HTTPException(400, tr("dă-i un nume radioului", "give the radio a name"))
     row = {"id": d.id, "name": name, "transport": d.transport}
     if d.transport == "serial":
         port = (d.serial_port or "").strip()
         if not re.fullmatch(r"(COM\d{1,3}|/dev/[\w./-]+)", port, re.I):
-            raise HTTPException(400, "portul arată ca COM4 sau /dev/ttyUSB0")
+            raise HTTPException(400, tr("portul arată ca COM4 sau /dev/ttyUSB0", "the port looks like COM4 or /dev/ttyUSB0"))
         clash = [x for x in store.devices() if x["transport"] == "serial" and x["serial_port"].upper() == port.upper()
                  and x["id"] != d.id]
         if clash:
-            raise HTTPException(409, f"portul {port} e deja folosit de {clash[0]['name']}")
+            raise HTTPException(409, tr(f"portul {port} e deja folosit de ", f"port {port} is already used by ") + clash[0]["name"])
         row.update(serial_port=port, tcp_host=None, tcp_port=None)
     elif d.transport == "tcp":
         host = (d.tcp_host or "").strip()
         if not re.fullmatch(r"[A-Za-z0-9.-]{1,253}", host):
-            raise HTTPException(400, "adresa arată ca 192.168.1.50 sau meshradio.local")
+            raise HTTPException(400, tr("adresa arată ca 192.168.1.50 sau meshradio.local", "the address looks like 192.168.1.50 or meshradio.local"))
         if not d.tcp_port or not 1 <= d.tcp_port <= 65535:
-            raise HTTPException(400, "port între 1 și 65535")
+            raise HTTPException(400, tr("port între 1 și 65535", "port between 1 and 65535"))
         row.update(serial_port=None, tcp_host=host, tcp_port=d.tcp_port)
     else:
-        raise HTTPException(400, "conexiunea e USB (serial) sau WiFi (tcp)")
+        raise HTTPException(400, tr("conexiunea e USB (serial) sau WiFi (tcp)", "the connection is USB (serial) or WiFi (tcp)"))
     if d.id and not store.device(d.id):
-        raise HTTPException(404, "radioul nu mai există")
+        raise HTTPException(404, tr("radioul nu mai există", "the radio no longer exists"))
     return row
 
 
@@ -313,7 +324,7 @@ async def delete_device(did: int):
 def _link(did: int):
     link = manager.links.get(did)
     if not link or not link.connected:
-        raise HTTPException(409, "radioul nu e conectat; pornește un bot pe el și așteaptă să se conecteze")
+        raise HTTPException(409, tr("radioul nu e conectat; pornește un bot pe el și așteaptă să se conecteze", "the radio is not connected; start a bot on it and wait for it to connect"))
     return link
 
 
@@ -340,12 +351,12 @@ async def add_channel(did: int, c: ChannelIn):
     link = _link(did)
     name = c.name.strip()
     if not 1 <= len(name.encode()) <= 31:
-        raise HTTPException(400, "numele canalului are între 1 și 31 de caractere")
+        raise HTTPException(400, tr("numele canalului are între 1 și 31 de caractere", "the channel name has 1 to 31 characters"))
     secret = None
     if c.key and not name.startswith("#"):
         key = re.sub(r"[\s:-]", "", c.key).lower()
         if not re.fullmatch(r"[0-9a-f]{32}", key):
-            raise HTTPException(400, "cheia are 32 de caractere hexazecimale (0-9, a-f)")
+            raise HTTPException(400, tr("cheia are 32 de caractere hexazecimale (0-9, a-f)", "the key is 32 hex characters (0-9, a-f)"))
         secret = bytes.fromhex(key)
     try:
         return await link.add_channel(name, secret)
@@ -357,7 +368,7 @@ async def add_channel(did: int, c: ChannelIn):
 async def channel_key(did: int, idx: int):
     key = _link(did).channel_key(idx)
     if not key:
-        raise HTTPException(404, "canalul nu e privat sau nu există")
+        raise HTTPException(404, tr("canalul nu e privat sau nu există", "the channel is not private or does not exist"))
     return {"key": key}
 
 
@@ -379,7 +390,7 @@ async def delete_channel(did: int, idx: int):
 @app.post("/api/admin/devices/{did}/advert", **admin)
 async def device_advert(did: int):
     if not await _link(did).advert():
-        raise HTTPException(502, "radioul nu a trimis advertul")
+        raise HTTPException(502, tr("radioul nu a trimis advertul", "the radio did not send the advert"))
     return {"ok": True}
 
 
@@ -395,14 +406,14 @@ class BotIn(BaseModel):
 @app.post("/api/admin/bots", **admin)
 async def save_bot(b: BotIn):
     if b.type not in TYPES:
-        raise HTTPException(400, "tip de bot necunoscut")
+        raise HTTPException(400, tr("tip de bot necunoscut", "unknown bot type"))
     name = b.name.strip()[:24]
     if not name:
-        raise HTTPException(400, "dă-i un nume botului")
+        raise HTTPException(400, tr("dă-i un nume botului", "give the bot a name"))
     if b.device_id is not None and not store.device(b.device_id):
-        raise HTTPException(400, "radioul ales nu există")
+        raise HTTPException(400, tr("radioul ales nu există", "the chosen radio does not exist"))
     if b.id and not store.bot(b.id):
-        raise HTTPException(404, "botul nu mai există")
+        raise HTTPException(404, tr("botul nu mai există", "the bot no longer exists"))
     bid = store.save_bot({"id": b.id, "name": name, "type": b.type, "device_id": b.device_id,
                           "enabled": b.enabled, "settings": TYPES[b.type].clean(b.settings)})
     await manager.sync()
@@ -426,31 +437,32 @@ class Preview(BaseModel):
 async def preview(p: Preview):
     """What a bot would send, filled with today's data. Nothing goes on the air."""
     if p.type not in TYPES:
-        raise HTTPException(400, "tip de bot necunoscut")
+        raise HTTPException(400, tr("tip de bot necunoscut", "unknown bot type"))
     s = TYPES[p.type].clean(p.settings)
     now = datetime.now()
     members = store.members()
-    vals = {"ora": now.strftime("%H:%M"), "data": now.strftime("%d.%m"), "membri": len(members),
-            "pe_harta": sum(1 for m in members if store.last_position(m["pubkey"])),
-            "unde": manager.where_summary(), "bot": p.name, "nume": "TAG-OHM", "snr": "9.5"}
-    first = members[0]["label"] if members else "TAG-OHM"
+    sample = tr("Ana", "Sam")
+    vals = values(now, len(members), sum(1 for m in members if store.last_position(m["pubkey"])),
+                  manager.where_summary(), p.name, nume=sample, snr="9.5")
+    first = members[0]["label"] if members else sample
     out = []
     if p.type == "locator":
-        out = [{"when": "ping", "text": "pong · direct, fără repetoare · SNR 9.5"},
-               {"when": "unde", "text": vals["unde"]},
-               {"when": "acum", "text": "ok, îi caut acum pe toți"}]
-        out = [o for o in out if s.get("cmd_" + o["when"])]
+        out = [{"when": "ping", "k": "ping", "text": tr("pong · direct, fără repetoare · SNR 9.5", "pong · direct, no repeaters · SNR 9.5")},
+               {"when": tr("unde", "where"), "k": "unde", "text": vals["unde"]},
+               {"when": tr("acum", "now"), "k": "acum", "text": tr("ok, îi caut acum pe toți", "ok, looking for everyone now")}]
+        out = [{"when": o["when"], "text": o["text"]} for o in out if s.get("cmd_" + o["k"])]
     elif p.type == "assistant":
         out = [{"when": c["word"], "text": render(c["reply"], vals)[:140]} for c in s["commands"]]
     elif p.type == "sentinel":
-        v = {**vals, "membru": first, "zona": s["zone_name"], "minute": s["silent_min"]}
+        v = values(now, vals["membri"], vals["pe_harta"], vals["unde"], p.name, membru=first, zona=s["zone_name"],
+                   minute=s["silent_min"])
         if s["silent_min"]:
-            out.append({"when": "tăcere", "text": render(s["msg_silent"], v)[:140]})
+            out.append({"when": tr("tăcere", "silence"), "text": render(s["msg_silent"], v)[:140]})
         if s["zone_on"]:
             if s["zone_when"] in ("intrare", "ambele"):
-                out.append({"when": "intrare", "text": render(s["msg_enter"], v)[:140]})
+                out.append({"when": tr("intrare", "enter"), "text": render(s["msg_enter"], v)[:140]})
             if s["zone_when"] in ("iesire", "ambele"):
-                out.append({"when": "ieșire", "text": render(s["msg_exit"], v)[:140]})
+                out.append({"when": tr("ieșire", "exit"), "text": render(s["msg_exit"], v)[:140]})
     elif p.type == "schedule":
         out = [{"when": s["time"], "text": render(s["text"], vals)[:140]}]
         nxt = None
@@ -460,8 +472,10 @@ async def preview(p: Preview):
             if day > now and day.weekday() in s["days"]:
                 nxt = day
                 break
-        zile = ["luni", "marți", "miercuri", "joi", "vineri", "sâmbătă", "duminică"]
-        return {"messages": out, "next": f"{zile[nxt.weekday()]} {nxt:%d.%m}, ora {nxt:%H:%M}" if nxt else None}
+        days = (["luni", "marți", "miercuri", "joi", "vineri", "sâmbătă", "duminică"] if lang() == "ro" else
+                ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"])
+        when = tr("{d} {n:%d.%m}, ora {n:%H:%M}", "{d} {n:%d.%m}, at {n:%H:%M}")
+        return {"messages": out, "next": when.format(d=days[nxt.weekday()], n=nxt) if nxt else None}
     return {"messages": out}
 
 
@@ -476,11 +490,26 @@ async def save_admins(body: Admins):
     return {"ok": True}
 
 
+class LangIn(BaseModel):
+    lang: str
+
+
+@app.post("/api/admin/lang", **admin)
+async def save_lang(body: LangIn):
+    """Pages, log and bot replies switch together. Texts already saved in bots stay as they are."""
+    if body.lang not in LANGS:
+        raise HTTPException(400, "ro | en")
+    store.put("lang", set_lang(body.lang))
+    await manager.sync()
+    return {"ok": True, "lang": lang()}
+
+
 # ==== first-run guide =======================================================================
 @app.get("/api/setup/state")
 async def setup_state(request: Request):
     return {"has_password": auth.has_password(store), "setup_done": bool(store.get("setup_done")),
-            "logged_in": auth.valid_token(store, request.cookies.get(auth.COOKIE)), "version": __version__}
+            "logged_in": auth.valid_token(store, request.cookies.get(auth.COOKIE)), "version": __version__,
+            "lang": lang() if store.get("lang") else None}
 
 
 @app.get("/api/setup/ports", **admin)
@@ -501,21 +530,21 @@ async def _probe(row: dict) -> dict:
         else:
             mc = await asyncio.wait_for(MeshCore.create_serial(row["serial_port"], 115200), 12)
         if mc is None:
-            return {"ok": False, "error": "a răspuns ceva, dar nu un radio MeshCore companion"}
+            return {"ok": False, "error": tr("a răspuns ceva, dar nu un radio MeshCore companion", "something answered, but not a MeshCore companion radio")}
         info = mc.self_info or {}
         lat, lon = info.get("adv_lat"), info.get("adv_lon")
         return {"ok": True, "name": info.get("name"), "lat": lat if lat or lon else None, "lon": lon if lat or lon else None}
     except asyncio.TimeoutError:
-        return {"ok": False, "error": "niciun răspuns în 12 secunde"}
+        return {"ok": False, "error": tr("niciun răspuns în 12 secunde", "no answer within 12 seconds")}
     except Exception as exc:
         msg = str(exc) or exc.__class__.__name__
         low = msg.lower()
         if "access is denied" in low or "permission" in low or "busy" in low:
-            msg = "portul e folosit de alt program (sau nu ai drept de acces la el)"
+            msg = tr("portul e folosit de alt program (sau nu ai drept de acces la el)", "the port is used by another program (or you have no access to it)")
         elif "filenotfound" in low or "no such file" in low or "cannot find" in low:
-            msg = "portul nu există; e radioul conectat?"
+            msg = tr("portul nu există; e radioul conectat?", "the port does not exist; is the radio plugged in?")
         elif "refused" in low or "unreachable" in low or "timed out" in low:
-            msg = "radioul nu răspunde la adresa asta"
+            msg = tr("radioul nu răspunde la adresa asta", "the radio does not answer at this address")
         return {"ok": False, "error": msg}
     finally:
         if mc:
@@ -540,7 +569,7 @@ class Finish(BaseModel):
 async def setup_finish(f: Finish):
     did = store.save_device(_device_row(f.device)) if f.device else None
     if not any(b["type"] == "locator" for b in store.bots()):
-        store.save_bot({"name": "Localizator", "type": "locator", "device_id": did, "enabled": True,
+        store.save_bot({"name": TYPES["locator"].label(), "type": "locator", "device_id": did, "enabled": True,
                         "settings": TYPES["locator"].clean({"home_lat": f.home_lat, "home_lon": f.home_lon})})
     store.put("setup_done", True)
     await manager.sync()

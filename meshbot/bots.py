@@ -9,6 +9,8 @@ import time
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
+from .i18n import tr
+
 if TYPE_CHECKING:
     from .link import RadioLink
     from .manager import Manager
@@ -24,6 +26,21 @@ MAX_SENDS_PER_HOUR = 20          # per bot: a wrong rule must not flood the mesh
 def render(template: str, values: dict[str, Any]) -> str:
     """Fills {name} placeholders; unknown ones stay as written."""
     return re.sub(r"\{(\w+)\}", lambda m: str(values[m.group(1)]) if m.group(1) in values else m.group(0), template)
+
+
+# Placeholders work in both languages: {ora} and {time} are the same thing.
+ALIASES = {"ora": "time", "data": "date", "membri": "members", "pe_harta": "on_map", "unde": "where",
+           "nume": "name", "membru": "member", "zona": "zone", "minute": "minutes"}
+
+
+def values(now: datetime, members: int, on_map: int, where: str, bot: str, **extra) -> dict[str, Any]:
+    v = {"ora": now.strftime("%H:%M"), "data": now.strftime("%d.%m"), "membri": members, "pe_harta": on_map,
+         "unde": where, "bot": bot, **extra}
+    return with_aliases(v)
+
+
+def with_aliases(v: dict[str, Any]) -> dict[str, Any]:
+    return {**v, **{en: v[ro] for ro, en in ALIASES.items() if ro in v}}
 
 
 def _clip(v, lo, hi, default):
@@ -77,14 +94,27 @@ def _gps_from_lpp(lpp: Any) -> tuple[float, float] | None:
 # ---- base ----------------------------------------------------------------------------------
 class BaseBot:
     TYPE = ""
-    LABEL = ""
-    BLURB = ""
+    LABEL = ("", "")                   # (ro, en)
+    BLURB = ("", "")
     DEFAULTS: dict[str, Any] = {}
+    DEFAULTS_EN: dict[str, Any] = {}   # texts that differ in English
+
+    @classmethod
+    def label(cls) -> str:
+        return tr(*cls.LABEL)
+
+    @classmethod
+    def blurb(cls) -> str:
+        return tr(*cls.BLURB)
+
+    @classmethod
+    def defaults(cls) -> dict[str, Any]:
+        return {**cls.DEFAULTS, **(cls.DEFAULTS_EN if tr("ro", "en") == "en" else {})}
 
     def __init__(self, row: dict, link: "RadioLink", manager: "Manager") -> None:
         self.id = row["id"]
         self.name = row["name"]
-        self.settings = self.clean({**self.DEFAULTS, **(row.get("settings") or {})})
+        self.settings = self.clean({**self.defaults(), **(row.get("settings") or {})})
         self.link = link
         self.manager = manager
         self.store = manager.store
@@ -113,7 +143,7 @@ class BaseBot:
             raise
         except Exception as exc:
             log.exception("%s crashed", self.name)
-            await self.note(f"eroare: {exc}")
+            await self.note(tr("eroare: ", "error: ") + str(exc))
 
     async def loop(self) -> None:          # override for periodic work
         return
@@ -142,7 +172,8 @@ class BaseBot:
     async def notify(self, text: str, dm: list[str], channel: int | None) -> None:
         for key in dm:
             if not self._allow():
-                await self.note(f"limită de {MAX_SENDS_PER_HOUR} mesaje/oră atinsă, nu mai trimit")
+                await self.note(tr(f"limită de {MAX_SENDS_PER_HOUR} mesaje/oră atinsă, nu mai trimit",
+                                    f"limit of {MAX_SENDS_PER_HOUR} messages/hour reached, not sending"))
                 return
             node = self.store.node(key) or {}
             await self.link.send_dm(key, text, node.get("name") or key[:8])
@@ -153,8 +184,7 @@ class BaseBot:
         now = datetime.now()
         members = self.store.members()
         on_map = sum(1 for m in members if self.store.last_position(m["pubkey"]))
-        return {"ora": now.strftime("%H:%M"), "data": now.strftime("%d.%m"), "membri": len(members),
-                "pe_harta": on_map, "unde": self.manager.where_summary(), "bot": self.name}
+        return values(now, len(members), on_map, self.manager.where_summary(), self.name)
 
     async def note(self, text: str) -> None:
         await self.manager.note(f"[{self.name}] {text}")
@@ -163,8 +193,9 @@ class BaseBot:
 # ---- Localizator ---------------------------------------------------------------------------
 class Locator(BaseBot):
     TYPE = "locator"
-    LABEL = "Localizator"
-    BLURB = "Cere poziția membrilor și o pune pe hartă. Răspunde la ping, unde, acum."
+    LABEL = ("Localizator", "Locator")
+    BLURB = ("Cere poziția membrilor și o pune pe hartă. Răspunde la ping, unde, acum.",
+             "Asks members for their position and puts it on the map. Answers ping, where, now.")
     DEFAULTS = {"poll_min": 15, "gap_s": 20, "ask_gps": True, "home_lat": None, "home_lon": None,
                 "cmd_ping": True, "cmd_unde": True, "cmd_acum": True, "channels": []}
 
@@ -194,7 +225,8 @@ class Locator(BaseBot):
 
     def commands(self) -> list[str]:
         s = self.settings
-        return [w for w, on in (("ping", s["cmd_ping"]), ("unde", s["cmd_unde"]), ("acum", s["cmd_acum"])) if on]
+        return [w for w, on in (("ping", s["cmd_ping"]), (tr("unde", "where"), s["cmd_unde"]),
+                                (tr("acum", "now"), s["cmd_acum"])) if on]
 
     async def loop(self) -> None:
         await asyncio.sleep(5)
@@ -233,9 +265,10 @@ class Locator(BaseBot):
                     pos = self.store.add_position(pubkey, gps[0], gps[1], "gps", ACCURACY["gps"])
                     await self.manager.note(f"{label}: GPS {gps[0]:.5f}, {gps[1]:.5f}")
                 else:
-                    await self.manager.note(f"{label}: a răspuns, dar nu trimite locația botului")
+                    await self.manager.note(label + tr(": a răspuns, dar nu trimite locația botului",
+                                                       ": answered, but does not share its location with the bot"))
             else:
-                await self.manager.note(f"{label}: nu a răspuns la cererea de locație")
+                await self.manager.note(label + tr(": nu a răspuns la cererea de locație", ": did not answer the location request"))
         if pos is None and node:
             pos = self._position_from_node(pubkey, node)
         if pos:
@@ -276,16 +309,17 @@ class Locator(BaseBot):
             if plen is None or plen == 255:
                 # 255 = direct routing: the hop count isn't in the message, so take it from the known route
                 known = (self.store.node(ctx["sender"]["pubkey"]) or {}).get("out_hops", -1)
-                hops = ("direct, fără repetoare" if known == 0 else
-                        f"rută directă, {known} hop(uri)" if known is not None and known > 0 else "rută directă")
+                hops = (tr("direct, fără repetoare", "direct, no repeaters") if known == 0 else
+                        tr(f"rută directă, {known} hop(uri)", f"direct route, {known} hop(s)") if known is not None and known > 0
+                        else tr("rută directă", "direct route"))
             else:
-                hops = f"flood, {plen} hop(uri)"
+                hops = tr(f"flood, {plen} hop(uri)", f"flood, {plen} hop(s)")
             return f"pong · {hops}" + (f" · SNR {snr:.1f}" if snr is not None else "")
         if w in ("unde", "where", "loc") and s["cmd_unde"]:
             return self.manager.where_summary()
         if w in ("acum", "now") and s["cmd_acum"]:
             self.poll_now()
-            return "ok, îi caut acum pe toți"
+            return tr("ok, îi caut acum pe toți", "ok, looking for everyone now")
         return None
 
     async def on_channel(self, ctx: dict) -> str | None:
@@ -295,24 +329,28 @@ class Locator(BaseBot):
         w, s = ctx["word"], self.settings
         if w in ("ping", "p") and s["cmd_ping"]:
             plen, snr = ctx["path_len"], ctx["snr"]
-            hops = "direct" if plen in (0, None) else ("rută directă" if plen == 255 else f"{plen} hop(uri)")
+            hops = "direct" if plen in (0, None) else (tr("rută directă", "direct route") if plen == 255
+                                                       else tr(f"{plen} hop(uri)", f"{plen} hop(s)"))
             return f"pong {ctx['name']} · {hops}" + (f" · SNR {snr:.1f}" if snr is not None else "")
         if w in ("unde", "where", "loc") and s["cmd_unde"]:
             return self.manager.where_summary()
         if w in ("acum", "now") and s["cmd_acum"]:
             self.poll_now()
-            return "ok, îi caut acum pe toți"
+            return tr("ok, îi caut acum pe toți", "ok, looking for everyone now")
         return None
 
 
 # ---- Asistent ------------------------------------------------------------------------------
 class Assistant(BaseBot):
     TYPE = "assistant"
-    LABEL = "Asistent"
-    BLURB = "Comenzile tale: când primește un cuvânt prin DM, răspunde cu textul ales."
+    LABEL = ("Asistent", "Assistant")
+    BLURB = ("Comenzile tale: când primește un cuvânt prin DM, răspunde cu textul ales.",
+             "Your own commands: when it gets a word by DM, it answers with the text you chose.")
     DEFAULTS = {"audience": "grup", "cooldown_s": 10, "channels": [],
                 "commands": [{"word": "salut", "reply": "Salut, {nume}! Sunt {bot}. Ora {ora}."},
                              {"word": "info", "reply": "{membri} membri, {pe_harta} pe hartă."}]}
+    DEFAULTS_EN = {"commands": [{"word": "hello", "reply": "Hi, {name}! I'm {bot}. It's {time}."},
+                                {"word": "info", "reply": "{members} members, {on_map} on the map."}]}
 
     @classmethod
     def clean(cls, s: dict) -> dict:
@@ -336,8 +374,8 @@ class Assistant(BaseBot):
     def _vals(self, ctx: dict) -> dict:
         v = {**self.values(), "nume": ctx["name"], "snr": f"{ctx['snr']:.1f}" if ctx["snr"] is not None else "?"}
         if not ctx["trusted"]:
-            v["unde"] = "pozițiile sunt private"     # strangers and open channels never see the group's positions
-        return v
+            v["unde"] = tr("pozițiile sunt private", "positions are private")   # strangers and open channels never see them
+        return with_aliases(v)
 
     async def on_dm(self, ctx: dict) -> str | None:
         if self.settings["audience"] == "grup" and not ctx["trusted"]:
@@ -364,16 +402,19 @@ class Assistant(BaseBot):
 # ---- Santinelă -----------------------------------------------------------------------------
 class Sentinel(BaseBot):
     TYPE = "sentinel"
-    LABEL = "Santinelă"
-    BLURB = "Te anunță când un membru intră sau iese dintr-o zonă, ori nu mai e auzit."
+    LABEL = ("Santinelă", "Sentinel")
+    BLURB = ("Te anunță când un membru intră sau iese dintr-o zonă, ori nu mai e auzit.",
+             "Tells you when a member enters or leaves an area, or goes quiet.")
     DEFAULTS = {"watch": [], "silent_min": 120, "zone_on": False, "zone_name": "acasă", "zone_lat": None,
                 "zone_lon": None, "zone_radius_m": 300, "zone_when": "ambele", "notify_dm": [], "notify_channel": None,
                 "msg_silent": "{membru} nu a mai fost auzit de {minute} min",
                 "msg_enter": "{membru} a ajuns {zona} ({ora})", "msg_exit": "{membru} a plecat din {zona} ({ora})"}
+    DEFAULTS_EN = {"zone_name": "home", "msg_silent": "{member} has not been heard for {minutes} min",
+                   "msg_enter": "{member} arrived at {zone} ({time})", "msg_exit": "{member} left {zone} ({time})"}
 
     @classmethod
     def clean(cls, s: dict) -> dict:
-        d = cls.DEFAULTS
+        d = cls.defaults()
 
         def num(v, lo, hi):
             try:
@@ -383,7 +424,7 @@ class Sentinel(BaseBot):
                 return None
         silent = _clip(s.get("silent_min"), 0, 10080, 120)
         return {"watch": _keys(s.get("watch")), "silent_min": 0 if silent == 0 else max(15, silent),
-                "zone_on": bool(s.get("zone_on")), "zone_name": str(s.get("zone_name") or "acasă")[:24],
+                "zone_on": bool(s.get("zone_on")), "zone_name": str(s.get("zone_name") or d["zone_name"])[:24],
                 "zone_lat": num(s.get("zone_lat"), -90, 90), "zone_lon": num(s.get("zone_lon"), -180, 180),
                 "zone_radius_m": _clip(s.get("zone_radius_m"), 50, 50000, 300),
                 "zone_when": s.get("zone_when") if s.get("zone_when") in ("intrare", "iesire", "ambele") else "ambele",
@@ -432,18 +473,20 @@ class Sentinel(BaseBot):
                     await self.alert(s["msg_exit"], label)
 
     async def alert(self, template: str, member: str, minutes: int | None = None) -> None:
-        text = render(template, {**self.values(), "membru": member, "zona": self.settings["zone_name"],
-                                 "minute": minutes if minutes is not None else ""})
+        text = render(template, with_aliases({**self.values(), "membru": member, "zona": self.settings["zone_name"],
+                                              "minute": minutes if minutes is not None else ""}))
         await self.notify(text, self.settings["notify_dm"], self.settings["notify_channel"])
 
 
 # ---- Mesaj programat -----------------------------------------------------------------------
 class Schedule(BaseBot):
     TYPE = "schedule"
-    LABEL = "Mesaj programat"
-    BLURB = "Trimite un mesaj la o oră fixă, pe canalul tău privat sau prin DM."
+    LABEL = ("Mesaj programat", "Scheduled message")
+    BLURB = ("Trimite un mesaj la o oră fixă, pe canalul tău privat sau prin DM.",
+             "Sends a message at a set time, on your private channel or by DM.")
     DEFAULTS = {"time": "08:00", "days": [0, 1, 2, 3, 4, 5, 6], "notify_channel": None, "notify_dm": [],
                 "text": "Bună dimineața! {pe_harta}/{membri} membri pe hartă. {unde}"}
+    DEFAULTS_EN = {"text": "Good morning! {on_map}/{members} members on the map. {where}"}
 
     @classmethod
     def clean(cls, s: dict) -> dict:
@@ -452,7 +495,7 @@ class Schedule(BaseBot):
             t = "08:00"
         days = sorted({int(d) for d in (s.get("days") or []) if str(d).isdigit() and 0 <= int(d) <= 6})
         return {"time": t, "days": days, "notify_channel": _chan(s.get("notify_channel")),
-                "notify_dm": _keys(s.get("notify_dm")), "text": str(s.get("text") or "").strip()[:140] or cls.DEFAULTS["text"]}
+                "notify_dm": _keys(s.get("notify_dm")), "text": str(s.get("text") or "").strip()[:140] or cls.defaults()["text"]}
 
     async def loop(self) -> None:
         key = f"schedule:{self.id}:last"

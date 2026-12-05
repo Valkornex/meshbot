@@ -9,6 +9,7 @@ from typing import Awaitable, Callable
 from .bots import TYPES, Locator
 from .config import Config
 from .db import Store
+from .i18n import tr
 from .link import RadioLink
 
 log = logging.getLogger("meshbot")
@@ -33,10 +34,10 @@ class Manager:
         c = self.cfg
         if not {"transport", "serial_port", "tcp_host"} & c.file_keys:
             return                                       # fresh install: the setup guide adds the radio
-        did = self.store.save_device({"name": "Cardputer" if c.transport == "serial" else "Radio WiFi",
+        did = self.store.save_device({"name": tr("Radio USB", "USB radio") if c.transport == "serial" else tr("Radio WiFi", "WiFi radio"),
                                       "transport": c.transport, "serial_port": c.serial_port,
                                       "tcp_host": c.tcp_host, "tcp_port": c.tcp_port})
-        self.store.save_bot({"name": "Localizator", "type": "locator", "device_id": did, "enabled": True,
+        self.store.save_bot({"name": Locator.label(), "type": "locator", "device_id": did, "enabled": True,
                              "settings": Locator.clean({"poll_min": c.poll_interval_s // 60, "gap_s": c.poll_gap_s,
                                                         "home_lat": c.home_lat, "home_lon": c.home_lon})})
         if c.admins and self.store.get("admins") is None:
@@ -87,7 +88,7 @@ class Manager:
         loc = self.locator()
         if loc:
             return loc.link.status()
-        return {"connected": False, "radio": None, "error": "niciun Localizator activ"}
+        return {"connected": False, "radio": None, "error": tr("niciun Localizator activ", "no Locator running")}
 
     def home(self) -> list:
         loc = self.locator()
@@ -128,7 +129,7 @@ class Manager:
             age = int((time.time() - pos["ts"]) / 60)
             where = pos["via"] if pos["source"] == "repeater" else pos["source"]
             parts.append(f"{m['label']}: {where} {age}m")
-        return " | ".join(parts)[:140] or "niciun membru"
+        return " | ".join(parts)[:140] or tr("niciun membru", "no members")
 
     # ---- events --------------------------------------------------------------------------
     async def note(self, text: str) -> None:

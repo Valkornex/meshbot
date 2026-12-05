@@ -300,76 +300,94 @@
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
 </svg>
 
-<div id="map" role="application" aria-label="Harta membrilor"></div>
+<div id="map" role="application" aria-label="Harta membrilor" data-en-label="Members map"></div>
 
 <header id="topbar" class="plate">
   <div class="brand"><img class="brand-mark" src="/brand/mark-64.png" alt="" width="32" height="32"><span class="brand-text">MeshBot</span></div>
-  <div class="radio-pill" id="radio" title="Starea radioului botului"><span class="live-dot" id="dot"></span><span class="rname" id="radioName">se conectează…</span></div>
+  <div class="radio-pill" id="radio" title="Starea radioului botului" data-en-title="The bot's radio status"><span class="live-dot" id="dot"></span><span class="rname" id="radioName" data-en="connecting…">se conectează…</span></div>
   <div class="spacer"></div>
-  <div class="seg" role="group" aria-label="Harta de bază" id="bases"></div>
-  <a class="icon-btn" id="botsLink" href="/boti" aria-label="Boți și radiouri" title="Boți și radiouri"><svg class="i"><use href="#i-bots"/></svg></a>
-  <button class="icon-btn" id="logBtn" aria-label="Jurnal" title="Jurnal"><svg class="i"><use href="#i-list"/></svg></button>
-  <button class="btn dark" id="pollBtn" title="Trimite acum o cerere de poziție fiecărui membru (consumă airtime)">
-    <svg class="i"><use href="#i-radar"/></svg><span class="lbl">Caută-i acum</span>
+  <div class="seg" role="group" aria-label="Harta de bază" data-en-label="Base map" id="bases"></div>
+  <a class="icon-btn" id="botsLink" href="/boti" aria-label="Boți și radiouri" title="Boți și radiouri" data-en-label="Bots and radios" data-en-title="Bots and radios"><svg class="i"><use href="#i-bots"/></svg></a>
+  <button class="icon-btn" id="logBtn" aria-label="Jurnal" title="Jurnal" data-en-label="Log" data-en-title="Log"><svg class="i"><use href="#i-list"/></svg></button>
+  <button class="btn dark" id="pollBtn" title="Trimite acum o cerere de poziție fiecărui membru (consumă airtime)" data-en-title="Ask every member for their position now (uses airtime)">
+    <svg class="i"><use href="#i-radar"/></svg><span class="lbl" data-en="Find them now">Caută-i acum</span>
   </button>
 </header>
 
-<section id="people" class="plate" aria-label="Membri">
-  <button class="handle" id="handle" aria-label="Extinde sau restrânge lista"></button>
+<section id="people" class="plate" aria-label="Membri" data-en-label="Members">
+  <button class="handle" id="handle" aria-label="Extinde sau restrânge lista" data-en-label="Expand or collapse the list"></button>
   <div class="plate-head">
     <div class="head-text">
-      <h2>Membri</h2>
+      <h2 data-en="Members">Membri</h2>
       <div class="count-sub" id="countSub">—</div>
     </div>
   </div>
   <div class="list" id="list"></div>
   <div class="add" id="add">
-    <button class="btn add-toggle" id="addOpen"><svg class="i"><use href="#i-plus"/></svg>Adaugă membru</button>
+    <button class="btn add-toggle" id="addOpen" data-en="Add member"><svg class="i"><use href="#i-plus"/></svg>Adaugă membru</button>
     <div class="add-form">
-      <input class="field" id="search" placeholder="Caută în contactele radioului" autocomplete="off" aria-label="Caută contact">
-      <div class="results" id="results" role="listbox" aria-label="Contacte"></div>
-      <p class="hint" id="pickHint">Alege un contact din listă.</p>
-      <div class="add-row"><input class="field" id="label" maxlength="32" placeholder="Nume pe hartă" aria-label="Nume pe hartă"></div>
-      <div class="swatches" id="swatches" role="group" aria-label="Culoare"></div>
+      <input class="field" id="search" placeholder="Caută în contactele radioului" autocomplete="off" aria-label="Caută contact" data-en-ph="Search the radio's contacts" data-en-label="Search contacts">
+      <div class="results" id="results" role="listbox" aria-label="Contacte" data-en-label="Contacts"></div>
+      <p class="hint" id="pickHint"></p>
+      <div class="add-row"><input class="field" id="label" maxlength="32" placeholder="Nume pe hartă" aria-label="Nume pe hartă" data-en-ph="Name on the map" data-en-label="Name on the map"></div>
+      <div class="swatches" id="swatches" role="group" aria-label="Culoare" data-en-label="Colour"></div>
       <div class="add-actions">
-        <button class="btn" id="addCancel">Renunță</button>
-        <button class="btn dark" id="addSave"><svg class="i"><use href="#i-plus"/></svg>Adaugă</button>
+        <button class="btn" id="addCancel" data-en="Cancel">Renunță</button>
+        <button class="btn dark" id="addSave" data-en="Add"><svg class="i"><use href="#i-plus"/></svg>Adaugă</button>
       </div>
     </div>
   </div>
 </section>
 
 <div id="zoom" class="plate" role="group" aria-label="Zoom">
-  <button class="icon-btn" id="zIn" aria-label="Mărește"><svg class="i"><use href="#i-plus"/></svg></button>
-  <button class="icon-btn" id="zOut" aria-label="Micșorează"><svg class="i"><use href="#i-minus"/></svg></button>
+  <button class="icon-btn" id="zIn" aria-label="Mărește" data-en-label="Zoom in"><svg class="i"><use href="#i-plus"/></svg></button>
+  <button class="icon-btn" id="zOut" aria-label="Micșorează" data-en-label="Zoom out"><svg class="i"><use href="#i-minus"/></svg></button>
 </div>
 
 <section id="detail" class="plate" aria-live="polite"></section>
 
-<section id="log" class="plate" aria-label="Jurnal">
+<section id="log" class="plate" aria-label="Jurnal" data-en-label="Log">
   <div class="plate-head">
-    <div class="head-text"><h2>Jurnal</h2></div>
-    <button class="icon-btn" id="logToggle" aria-label="Restrânge jurnalul"><svg class="i chev"><use href="#i-chev"/></svg></button>
+    <div class="head-text"><h2 data-en="Log">Jurnal</h2></div>
+    <button class="icon-btn" id="logToggle" aria-label="Restrânge jurnalul" data-en-label="Collapse the log"><svg class="i chev"><use href="#i-chev"/></svg></button>
   </div>
   <ol id="logList"></ol>
 </section>
 
 <script>
-const SRC = { gps: "GPS", advert: "advert", home: "direct", repeater: "prin repetor" };
-const SRC_LONG = { gps: "Poziție GPS trimisă de dispozitiv", advert: "Poziția din advertul dispozitivului",
-                   home: "Auzit direct de bot, deci aproape de casă", repeater: "Aproximativ, după repetorul prin care e auzit" };
-const TYPES = { 1: "companion", 2: "repetor", 3: "room server", 4: "senzor" };
+/* Language: the server writes it into <html lang>. Static text carries its English in data-en* attributes. */
+const EN = document.documentElement.lang === "en", LOC = EN ? "en-GB" : "ro-RO";
+const T = (ro, en) => EN ? en : ro;
+if (EN) document.title = "MeshBot · private map";
+if (EN) document.querySelectorAll("[data-en],[data-en-label],[data-en-title],[data-en-ph]").forEach(el => {
+  const d = el.dataset;
+  if (d.en != null) { const t = [...el.childNodes].reverse().find(n => n.nodeType === 3 && n.textContent.trim());
+    if (t) t.textContent = d.en; else el.append(d.en); }
+  if (d.enLabel) el.setAttribute("aria-label", d.enLabel);
+  if (d.enTitle) el.title = d.enTitle;
+  if (d.enPh) el.placeholder = d.enPh;
+});
+const PICK = T("Alege un contact din listă.", "Pick a contact from the list.");
+document.getElementById("pickHint").textContent = PICK;
+const SRC = { gps: "GPS", advert: "advert", home: "direct", repeater: T("prin repetor", "via repeater") };
+const SRC_LONG = { gps: T("Poziție GPS trimisă de dispozitiv", "GPS position sent by the device"),
+                   advert: T("Poziția din advertul dispozitivului", "Position from the device's advert"),
+                   home: T("Auzit direct de bot, deci aproape de casă", "Heard directly by the bot, so close to home"),
+                   repeater: T("Aproximativ, după repetorul prin care e auzit", "Approximate, from the repeater it is heard through") };
+const TYPES = { 1: "companion", 2: T("repetor", "repeater"), 3: "room server", 4: T("senzor", "sensor") };
 const COLORS = ["#e4572e", "#2f6fde", "#1f9d6b", "#8b5cf6", "#b45309", "#db2777", "#0e7490", "#14171c"];
+const BASE_NAMES = { simple: T("Simplu", "Plain"), streets: T("Străzi", "Streets"), satellite: T("Satelit", "Satellite"),
+                     terrain: T("Teren", "Terrain"), dark: T("Întunecat", "Dark") };
 const BASES = {
-  "Simplu":   L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+  simple:    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
               { maxNativeZoom: 16, maxZoom: 19, attribution: "© Esri, HERE, Garmin, © OpenStreetMap" }),
-  "Străzi":   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  streets:   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
               { maxZoom: 19, attribution: "© OpenStreetMap" }),
-  "Satelit":  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  satellite: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
               { maxZoom: 19, attribution: "© Esri, Maxar, Earthstar" }),
-  "Teren":    L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+  terrain:   L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
               { maxNativeZoom: 17, maxZoom: 19, attribution: "© OpenStreetMap © OpenTopoMap" }),
-  "Întunecat": L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+  dark:      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
               { maxNativeZoom: 16, maxZoom: 19, attribution: "© Esri, HERE, Garmin, © OpenStreetMap" }),
 };
 
@@ -378,10 +396,10 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&l
 const initials = s => (String(s || "?").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2) || "?").toUpperCase();
 function age(ts) {
   const s = Math.max(0, Date.now() / 1000 - ts);
-  if (s < 60) return ["acum", ""];
+  if (s < 60) return [T("acum", "now"), ""];
   if (s < 3600) return [Math.round(s / 60), "min"];
-  if (s < 86400) return [Math.round(s / 3600), "ore"];
-  return [Math.round(s / 86400), "zile"];
+  if (s < 86400) return [Math.round(s / 3600), T("ore", "h")];
+  return [Math.round(s / 86400), T("zile", "days")];
 }
 const meters = m => m == null ? "—" : m >= 1000 ? `±${(m / 1000).toFixed(m >= 10000 ? 0 : 1)} km` : `±${m} m`;
 
@@ -389,8 +407,10 @@ const meters = m => m == null ? "—" : m >= 1000 ? `±${(m / 1000).toFixed(m >=
 const map = L.map("map", { zoomControl: false, attributionControl: true }).setView([44.4325, 26.1039], 11);
 $("zIn").onclick = () => map.zoomIn();
 $("zOut").onclick = () => map.zoomOut();
-let base = localStorage.getItem("mb.base") || "Simplu";
-if (!BASES[base]) base = "Simplu";
+const OLD_BASE = { "Simplu": "simple", "Străzi": "streets", "Satelit": "satellite", "Teren": "terrain", "Întunecat": "dark" };
+let base = localStorage.getItem("mb.base") || "simple";
+base = OLD_BASE[base] || base;
+if (!BASES[base]) base = "simple";
 BASES[base].addTo(map);
 
 const repLayer = L.layerGroup().addTo(map);
@@ -400,7 +420,7 @@ const pinLayer = L.layerGroup().addTo(map);
 
 function renderBases() {
   $("bases").innerHTML = Object.keys(BASES).map(name =>
-    `<button aria-pressed="${name === base}" data-base="${esc(name)}">${esc(name)}</button>`).join("");
+    `<button aria-pressed="${name === base}" data-base="${esc(name)}">${esc(BASE_NAMES[name])}</button>`).join("");
 }
 $("bases").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
@@ -422,9 +442,9 @@ async function load(flashKey) {
     const r = await fetch("/api/state");
     if (r.status === 401) { location.href = "/boti?next=/"; return; }
     state = await r.json();
-  } catch { setRadio(false, "serverul nu răspunde"); return; }
+  } catch { setRadio(false, T("serverul nu răspunde", "the server does not answer")); return; }
   setRadio(state.status.connected, state.status.connected ? state.status.radio
-    : state.status.id == null ? "fără radio · vezi Boți" : "radioul nu e conectat");
+    : state.status.id == null ? T("fără radio · vezi Boți", "no radio · see Bots") : T("radioul nu e conectat", "the radio is not connected"));
   drawRepeaters(); drawPeople(flashKey); drawLog();
   if (selected && !state.members.find(m => m.pubkey === selected)) select(null);
   else if (selected) drawDetail();
@@ -433,7 +453,7 @@ async function load(flashKey) {
 function setRadio(on, text) {
   $("dot").classList.toggle("on", on);
   $("radioName").textContent = text;
-  $("radio").title = on ? `Radio conectat: ${text}` : text;
+  $("radio").title = on ? T("Radio conectat: ", "Radio connected: ") + text : text;
 }
 
 function drawRepeaters() {
@@ -456,13 +476,15 @@ function drawPeople(flashKey) {
   const ms = state.members;
   const withPos = ms.filter(m => m.position);
   const gps = ms.filter(m => m.position && m.position.source === "gps").length;
-  $("countSub").textContent = ms.length ? `${ms.length} ${ms.length === 1 ? "membru" : "membri"} · ${withPos.length} pe hartă · ${gps} cu GPS` : "niciun membru încă";
+  $("countSub").textContent = ms.length ? T(`${ms.length} ${ms.length === 1 ? "membru" : "membri"} · ${withPos.length} pe hartă · ${gps} cu GPS`,
+    `${ms.length} ${ms.length === 1 ? "member" : "members"} · ${withPos.length} on the map · ${gps} with GPS`) : T("niciun membru încă", "no members yet");
 
   pinLayer.clearLayers(); accLayer.clearLayers();
   const list = $("list");
   if (!ms.length) {
-    list.innerHTML = `<div class="empty"><b>Harta e goală.</b> Adaugă-ți dispozitivele din contactele radioului.
-      Pentru poziție GPS, pe dispozitiv permite locația doar pentru contactul botului.</div>`;
+    list.innerHTML = `<div class="empty">${T(`<b>Harta e goală.</b> Adaugă-ți dispozitivele din contactele radioului.
+      Pentru poziție GPS, pe dispozitiv permite locația doar pentru contactul botului.`, `<b>The map is empty.</b> Add your devices from the radio's contacts.
+      For a GPS position, allow location on the device for the bot's contact only.`)}</div>`;
   } else list.innerHTML = "";
 
   const pts = [];
@@ -480,7 +502,7 @@ function drawPeople(flashKey) {
       <div style="min-width:0">
         <div class="p-name">${esc(m.label)}</div>
         <div class="p-meta">${p ? `<span class="chip ${p.source === "gps" ? "gps" : ""}">${esc(SRC[p.source] || p.source)}</span>
-          <span class="via">${p.source === "repeater" && p.via ? esc(p.via) : meters(p.accuracy_m)}</span>` : "<span>fără poziție încă</span>"}</div>
+          <span class="via">${p.source === "repeater" && p.via ? esc(p.via) : meters(p.accuracy_m)}</span>` : `<span>${T("fără poziție încă", "no position yet")}</span>`}</div>
       </div>
       <div class="age num ${fresh ? "fresh" : "stale"}"><b>${esc(n)}</b><small>${esc(unit || (p ? "" : ""))}</small></div>`;
     row.onclick = () => select(m.pubkey, true);
@@ -525,7 +547,7 @@ async function drawTrail() {
   olds.forEach((p, i) => {                    // older fixes fade, so the trail reads oldest → newest
     const op = (0.35 + 0.65 * (i + 1) / olds.length).toFixed(2);
     L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="fix" style="border-color:${esc(m.color)};opacity:${op}"></div>`, iconSize: [8, 8] }), keyboard: false })
-      .bindTooltip(`${new Date(p.ts * 1000).toLocaleString("ro-RO", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })} · ${esc(SRC[p.source] || p.source)}`)
+      .bindTooltip(`${new Date(p.ts * 1000).toLocaleString(LOC, { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })} · ${esc(SRC[p.source] || p.source)}`)
       .addTo(trailLayer);
   });
   trailN = pts.length;
@@ -543,24 +565,24 @@ function drawDetail() {
     <div class="d-top">
       <div class="pin" style="background:${esc(m.color)}"><span>${esc(initials(m.label))}</span></div>
       <div class="d-title"><h3>${esc(m.label)}</h3>
-        <p>${p ? esc(SRC_LONG[p.source] || p.source) : "Nicio poziție primită încă"}</p></div>
-      <div class="d-age num ${fresh ? "fresh" : ""}"><b>${esc(n)}</b><small>${unit ? esc(unit) + " în urmă" : (p ? "văzut" : "")}</small></div>
-      <button class="icon-btn" id="dClose" aria-label="Închide"><svg class="i"><use href="#i-x"/></svg></button>
+        <p>${p ? esc(SRC_LONG[p.source] || p.source) : T("Nicio poziție primită încă", "No position received yet")}</p></div>
+      <div class="d-age num ${fresh ? "fresh" : ""}"><b>${esc(n)}</b><small>${unit ? esc(unit) + T(" în urmă", " ago") : (p ? T("văzut", "seen") : "")}</small></div>
+      <button class="icon-btn" id="dClose" aria-label="${T("Închide", "Close")}"><svg class="i"><use href="#i-x"/></svg></button>
     </div>
     <div class="facts num">
-      <div class="fact"><small>Precizie</small><b>${p ? meters(p.accuracy_m) : "—"}</b></div>
-      <div class="fact"><small>${p && p.source === "repeater" ? "Repetor" : "Sursă"}</small><b>${p ? esc(p.source === "repeater" ? (p.via || "?") : (SRC[p.source] || p.source)) : "—"}</b></div>
-      <div class="fact"><small>Puncte traseu</small><b id="trailCount">${trailN ?? "…"}</b></div>
+      <div class="fact"><small>${T("Precizie", "Accuracy")}</small><b>${p ? meters(p.accuracy_m) : "—"}</b></div>
+      <div class="fact"><small>${p && p.source === "repeater" ? T("Repetor", "Repeater") : T("Sursă", "Source")}</small><b>${p ? esc(p.source === "repeater" ? (p.via || "?") : (SRC[p.source] || p.source)) : "—"}</b></div>
+      <div class="fact"><small>${T("Puncte traseu", "Trail points")}</small><b id="trailCount">${trailN ?? "…"}</b></div>
     </div>
     <div class="d-bottom">
-      <div class="seg" role="group" aria-label="Interval traseu" id="hours">
-        ${[6, 24, 168].map(h => `<button aria-pressed="${h === trailHours}" data-h="${h}">${h === 168 ? "7 zile" : h + " h"}</button>`).join("")}
+      <div class="seg" role="group" aria-label="${T("Interval traseu", "Trail period")}" id="hours">
+        ${[6, 24, 168].map(h => `<button aria-pressed="${h === trailHours}" data-h="${h}">${h === 168 ? T("7 zile", "7 days") : h + " h"}</button>`).join("")}
       </div>
       ${p ? `<span class="coords num">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</span>` : ""}
-      <button class="btn danger" id="dRemove"><svg class="i"><use href="#i-trash"/></svg>Scoate</button>
-      <div class="confirm" id="dConfirm" hidden><span>Scoți de pe hartă?</span>
-        <button class="btn" id="dKeep">Renunță</button>
-        <button class="btn solid-bad" id="dYes">Scoate</button></div>
+      <button class="btn danger" id="dRemove"><svg class="i"><use href="#i-trash"/></svg>${T("Scoate", "Remove")}</button>
+      <div class="confirm" id="dConfirm" hidden><span>${T("Scoți de pe hartă?", "Remove from the map?")}</span>
+        <button class="btn" id="dKeep">${T("Renunță", "Cancel")}</button>
+        <button class="btn solid-bad" id="dYes">${T("Scoate", "Remove")}</button></div>
     </div>`;
   det.classList.add("show");
   if (!wasShown) { det.classList.remove("show"); void det.offsetWidth; det.classList.add("show"); }
@@ -578,13 +600,13 @@ function drawDetail() {
 
 function drawLog() {
   $("logList").innerHTML = state.log.map(l =>
-    `<li><time class="num">${new Date(l.ts * 1000).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })}</time><span>${esc(l.text)}</span></li>`).join("");
+    `<li><time class="num">${new Date(l.ts * 1000).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" })}</time><span>${esc(l.text)}</span></li>`).join("");
 }
 $("logBtn").onclick = () => $("log").classList.toggle("open");
 $("logToggle").onclick = () => {
   if (matchMedia("(max-width: 1180px)").matches) { $("log").classList.remove("open"); return; }
   const c = $("log").classList.toggle("collapsed");
-  $("logToggle").setAttribute("aria-label", c ? "Extinde jurnalul" : "Restrânge jurnalul");
+  $("logToggle").setAttribute("aria-label", c ? T("Extinde jurnalul", "Expand the log") : T("Restrânge jurnalul", "Collapse the log"));
 };
 
 /* ---------- poll ---------- */
@@ -597,7 +619,7 @@ $("pollBtn").onclick = async () => {
 
 /* ---------- add member ---------- */
 let pick = null, color = COLORS[0];
-$("swatches").innerHTML = COLORS.map(c => `<button class="swatch" style="background:${c}" data-c="${c}" aria-label="Culoare ${c}" aria-pressed="${c === color}"></button>`).join("");
+$("swatches").innerHTML = COLORS.map(c => `<button class="swatch" style="background:${c}" data-c="${c}" aria-label="${T("Culoare", "Colour")} ${c}" aria-pressed="${c === color}"></button>`).join("");
 $("swatches").onclick = e => {
   const b = e.target.closest("button"); if (!b) return; color = b.dataset.c;
   [...$("swatches").children].forEach(x => x.setAttribute("aria-pressed", String(x.dataset.c === color)));
@@ -609,7 +631,7 @@ function renderResults() {
   const rows = contacts.filter(c => !taken.has(c.pubkey) && (!q || (c.name || "").toLowerCase().includes(q))).slice(0, 60);
   $("results").innerHTML = rows.length ? rows.map(c => `<button class="result" role="option" data-k="${esc(c.pubkey)}" aria-selected="${c.pubkey === pick}">
       <span>${esc(c.name || c.pubkey.slice(0, 8))}</span><span>${esc(TYPES[c.type] || "?")}</span></button>`).join("")
-    : `<div class="hint" style="padding:10px 12px;margin:0">Niciun contact găsit.</div>`;
+    : `<div class="hint" style="padding:10px 12px;margin:0">${T("Niciun contact găsit.", "No contact found.")}</div>`;
 }
 $("search").oninput = renderResults;
 $("results").onclick = e => {
@@ -617,19 +639,19 @@ $("results").onclick = e => {
   pick = b.dataset.k;
   const c = contacts.find(x => x.pubkey === pick);
   $("label").value = c?.name || "";
-  $("pickHint").textContent = `Ales: ${c?.name || pick.slice(0, 8)}`;
+  $("pickHint").textContent = T("Ales: ", "Picked: ") + (c?.name || pick.slice(0, 8));
   renderResults();
 };
 $("addOpen").onclick = () => { $("add").classList.add("open"); $("search").focus(); renderResults(); };
-$("addCancel").onclick = () => { $("add").classList.remove("open"); pick = null; $("pickHint").textContent = "Alege un contact din listă."; };
+$("addCancel").onclick = () => { $("add").classList.remove("open"); pick = null; $("pickHint").textContent = PICK; };
 $("addSave").onclick = async () => {
-  if (!pick) { $("pickHint").textContent = "Alege mai întâi un contact din listă."; $("search").focus(); return; }
+  if (!pick) { $("pickHint").textContent = T("Alege mai întâi un contact din listă.", "Pick a contact from the list first."); $("search").focus(); return; }
   const res = await fetch("/api/members", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ pubkey: pick, label: $("label").value, color }) });
-  if (!res.ok) { $("pickHint").textContent = (await res.json()).detail || "Nu s-a putut adăuga."; return; }
+  if (!res.ok) { $("pickHint").textContent = (await res.json()).detail || T("Nu s-a putut adăuga.", "Could not add."); return; }
   const added = pick;
   pick = null; $("label").value = ""; $("search").value = ""; $("add").classList.remove("open");
-  $("pickHint").textContent = "Alege un contact din listă.";
+  $("pickHint").textContent = PICK;
   await load(added); select(added, true);
 };
 
@@ -644,7 +666,7 @@ function connectWs() {
     if (msg.type === "nodes") loadContacts();
     load(msg.type === "position" ? msg.pubkey : null).then(() => { if (msg.type === "position" && msg.pubkey === selected) drawTrail(); });
   };
-  ws.onclose = ev => { if (ev.code === 4401) { location.href = "/boti?next=/"; return; } setRadio(false, "reconectare…"); setTimeout(connectWs, 3000); };
+  ws.onclose = ev => { if (ev.code === 4401) { location.href = "/boti?next=/"; return; } setRadio(false, T("reconectare…", "reconnecting…")); setTimeout(connectWs, 3000); };
 }
 
 load().then(() => { if (selected) select(selected, false); });

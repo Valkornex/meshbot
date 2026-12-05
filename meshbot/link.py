@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING, Any
 
 from meshcore import EventType, MeshCore
 
+from .i18n import tr
+
 if TYPE_CHECKING:
     from .bots import BaseBot
     from .manager import Manager
@@ -96,10 +98,10 @@ class RadioLink:
             mc = await MeshCore.create_serial(d["serial_port"], 115200)
             where = d["serial_port"]
         if mc is None:
-            raise ConnectionError(f"niciun radio nu răspunde pe {where}")
+            raise ConnectionError(tr("niciun radio nu răspunde pe ", "no radio answers on ") + where)
         self.mc, self.self_info, self.connected, self.error = mc, mc.self_info or {}, True, None
         self._channels = None
-        await self.note(f"radio conectat: {self.self_info.get('name', '?')} ({self.name})")
+        await self.note(tr("radio conectat: ", "radio connected: ") + f"{self.self_info.get('name', '?')} ({self.name})")
         await self.manager.status_changed()
 
         await self.sync_contacts()
@@ -194,20 +196,20 @@ class RadioLink:
         assert self.mc
         chans = await self.channels(fresh=True)
         if any(c["name"].lower() == name.lower() for c in chans):
-            raise ValueError(f"canalul {name} e deja pe radio")
+            raise ValueError(tr(f"canalul {name} e deja pe radio", f"channel {name} is already on the radio"))
         used = {c["idx"] for c in chans}
         free = next((i for i in range(getattr(self, "_slots", 8) or 8) if i not in used), None)
         if free is None:
-            raise ValueError("radioul nu mai are locuri libere pentru canale")
+            raise ValueError(tr("radioul nu mai are locuri libere pentru canale", "the radio has no free channel slots left"))
         if name.startswith("#"):
             secret = hashlib.sha256(name.encode()).digest()[:16]
         elif secret is None:
             secret = secrets.token_bytes(16)
         res = await self.mc.commands.set_channel(free, name, secret)
         if res.type == EventType.ERROR:
-            raise ValueError(f"radioul a refuzat canalul: {res.payload}")
+            raise ValueError(tr("radioul a refuzat canalul: ", "the radio refused the channel: ") + str(res.payload))
         await self.channels(fresh=True)
-        await self.note(f"canal adăugat pe {self.name}: {name}")
+        await self.note(tr(f"canal adăugat pe {self.name}: ", f"channel added on {self.name}: ") + name)
         return {"idx": free, "name": name, "kind": channel_kind(name, secret),
                 "key": secret.hex() if channel_kind(name, secret) == "private" else None}
 
@@ -216,10 +218,10 @@ class RadioLink:
         c = self.channel(idx)
         res = await self.mc.commands.set_channel(idx, "", bytes(16))
         if res.type == EventType.ERROR:
-            raise ValueError(f"radioul a refuzat: {res.payload}")
+            raise ValueError(tr("radioul a refuzat: ", "the radio refused: ") + str(res.payload))
         self._secrets.pop(idx, None)
         await self.channels(fresh=True)
-        await self.note(f"canal șters de pe {self.name}: {c['name'] if c else idx}")
+        await self.note(tr(f"canal șters de pe {self.name}: ", f"channel removed from {self.name}: ") + str(c["name"] if c else idx))
 
     async def advert(self) -> bool:
         """Announces the radio to the mesh, so other devices can add it as a contact."""
@@ -227,7 +229,7 @@ class RadioLink:
             return False
         res = await self.mc.commands.send_advert(flood=True)
         ok = res.type != EventType.ERROR
-        await self.note(f"{self.name}: advert trimis" if ok else f"{self.name}: advertul a eșuat")
+        await self.note(self.name + (tr(": advert trimis", ": advert sent") if ok else tr(": advertul a eșuat", ": advert failed")))
         return ok
 
     # ---- sending -------------------------------------------------------------------------
@@ -238,9 +240,9 @@ class RadioLink:
             res = await self.mc.commands.send_msg_with_retry(pubkey, text[:140])
             ok = res is not None and res.type != EventType.ERROR
         except Exception as exc:
-            await self.note(f"DM către {who or pubkey[:8]} a eșuat: {exc}")
+            await self.note(tr(f"DM către {who or pubkey[:8]} a eșuat: ", f"DM to {who or pubkey[:8]} failed: ") + str(exc))
             return False
-        await self.note(f"→ {who or pubkey[:8]}: {text[:140]} [{'livrat' if ok else 'nelivrat'}]")
+        await self.note(f"→ {who or pubkey[:8]}: {text[:140]} [{tr('livrat', 'delivered') if ok else tr('nelivrat', 'not delivered')}]")
         return ok
 
     async def send_channel(self, idx: int, text: str) -> bool:
@@ -249,7 +251,7 @@ class RadioLink:
         res = await self.mc.commands.send_chan_msg(int(idx), text[:140])
         ok = res is not None and res.type != EventType.ERROR
         names = {c["idx"]: c["name"] for c in (self._channels or [])}
-        await self.note(f"→ canal {names.get(int(idx), idx)}: {text[:140]}{'' if ok else ' [eșuat]'}")
+        await self.note(f"→ {tr('canal', 'channel')} {names.get(int(idx), idx)}: {text[:140]}{'' if ok else tr(' [eșuat]', ' [failed]')}")
         return ok
 
     # ---- direct messages -----------------------------------------------------------------
@@ -261,7 +263,7 @@ class RadioLink:
         name = sender["name"] if sender else prefix
         if sender:
             self.manager.heard(sender["pubkey"])
-        await self.note(f"mesaj de la {name}: {text}")
+        await self.note(tr(f"mesaj de la {name}: ", f"message from {name}: ") + text)
         if not sender or not text:
             return
         trusted = self.manager.is_trusted(sender["pubkey"])
@@ -278,7 +280,8 @@ class RadioLink:
                 return
         if trusted:                                      # strangers get no answer: no airtime spent on them
             words = sorted({w for b in self.bots for w in b.commands()})
-            await self.send_dm(sender["pubkey"], "comenzi: " + " · ".join(words) if words else "niciun bot activ", name)
+            await self.send_dm(sender["pubkey"], tr("comenzi: ", "commands: ") + " · ".join(words) if words
+                               else tr("niciun bot activ", "no bot running"), name)
 
     # ---- channel messages ----------------------------------------------------------------
     async def _on_channel(self, event) -> None:
@@ -299,7 +302,7 @@ class RadioLink:
             return
         await self.note(f"#{chan['name']} · {sender}: {text}")
         if time.time() - self._chan_last.get(idx, 0) < CHANNEL_GAP_S:
-            await self.note(f"#{chan['name']}: prea repede după ultimul răspuns, tac")
+            await self.note(f"#{chan['name']}: " + tr("prea repede după ultimul răspuns, tac", "too soon after the last reply, staying quiet"))
             return
         ctx = {"channel": chan, "name": sender, "text": text[1:], "word": text[1:].lower().split()[0],
                "trusted": chan["kind"] == "private", "snr": p.get("SNR"), "path_len": p.get("path_len"),

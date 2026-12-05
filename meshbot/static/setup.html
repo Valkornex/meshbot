@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef0f2">
+<title>MeshBot · prima pornire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --ink: #14171c; --ink-2: #4a515c; --ink-3: #6b7380;
+    --glass: rgba(255,255,255,.66); --glass-edge: rgba(255,255,255,.9); --hair: rgba(20,23,28,.08);
+    --ok: #1f9d6b; --bad: #d2453f;
+    --shadow: 0 18px 40px -18px rgba(20,30,45,.35), 0 2px 6px rgba(20,30,45,.06);
+    --radius: 22px; --gap: 16px; --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #e9ecef; }
+  body { font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #map { position: fixed; inset: 0; z-index: 0; }
+  .plate { position: fixed; z-index: 500; background: var(--glass); -webkit-backdrop-filter: blur(28px) saturate(170%);
+           backdrop-filter: blur(28px) saturate(170%); border: 1px solid var(--glass-edge); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+  #card { top: var(--gap); left: var(--gap); bottom: var(--gap); width: 440px; display: flex; flex-direction: column; padding: 26px 26px 20px; overflow: auto; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; letter-spacing: -0.02em; }
+  .brand-mark { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); display: grid; place-items: center; }
+  .brand-mark svg { width: 16px; height: 16px; stroke: #fff; }
+  .steps { display: flex; gap: 6px; margin: 26px 0 8px; }
+  .steps i { height: 4px; flex: 1; border-radius: 4px; background: rgba(20,23,28,.1); transition: background .3s var(--ease); }
+  .steps i.on { background: var(--ink); }
+  .kicker { font-size: 12.5px; font-weight: 700; color: var(--ink-3); }
+  h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.035em; }
+  .lead { margin: 0 0 20px; color: var(--ink-2); font-size: 14px; }
+  .step { animation: rise .45s var(--ease); flex: 1; }
+  @keyframes rise { from { opacity: .4; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  .f { display: block; margin-bottom: 12px; }
+  .f > span { display: block; font-size: 11.5px; font-weight: 600; color: var(--ink-3); margin: 0 0 5px 2px; }
+  .field { width: 100%; height: 44px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--hair); background: rgba(255,255,255,.85); outline: none; }
+  .field:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(20,23,28,.08); }
+  select.field { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink-3) 50%), linear-gradient(135deg, var(--ink-3) 50%, transparent 50%);
+                 background-position: calc(100% - 20px) 19px, calc(100% - 15px) 19px; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
+  .row2 { display: grid; grid-template-columns: 1fr 110px; gap: 10px; }
+  .inline { display: flex; gap: 8px; }
+  .inline .field { flex: 1; }
+  .hint { font-size: 12.5px; color: var(--ink-3); margin: -4px 2px 12px; }
+  .err { color: var(--bad); font-size: 12.5px; font-weight: 600; min-height: 18px; margin: 0 2px 8px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 999px;
+         border: 1px solid var(--hair); background: #fff; font-weight: 700; font-size: 13.5px; white-space: nowrap; text-decoration: none; color: var(--ink);
+         transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+  .btn:hover { box-shadow: 0 6px 16px -8px rgba(20,30,45,.35); }
+  .btn:active { transform: scale(.97); }
+  .btn.dark { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn.link { background: transparent; border-color: transparent; color: var(--ink-2); padding: 0 8px; }
+  .btn[disabled] { opacity: .5; cursor: default; box-shadow: none; }
+  .btn.spin svg { animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .actions { display: flex; align-items: center; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--hair); }
+  .actions .grow { flex: 1; }
+
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(20,23,28,.05); margin-bottom: 14px; }
+  .seg button { height: 34px; flex: 1; border: 0; border-radius: 999px; background: transparent; font-weight: 600; font-size: 13px; color: var(--ink-2); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+  .result { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 16px; background: rgba(255,255,255,.7); border: 1px solid var(--hair); margin: 4px 0 12px; }
+  .result .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex: none; background: var(--ok); }
+  .result.bad .dot { background: var(--bad); }
+  .result > span > b { display: block; font-size: 14px; }
+  .result small { display: block; color: var(--ink-3); font-size: 12.5px; }
+  .tips { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 12.5px; }
+  .tips li { margin-bottom: 4px; }
+
+  .coords { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 15px; }
+  .pick-note { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(20,23,28,.04); font-size: 13px; color: var(--ink-2); margin-bottom: 12px; }
+  .homepin { width: 18px; height: 18px; border-radius: 50%; background: var(--ink); border: 3px solid #fff; box-shadow: 0 4px 10px rgba(20,30,45,.4); }
+  .done-list { list-style: none; padding: 0; margin: 0 0 6px; }
+  .done-list li { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--hair); font-weight: 600; }
+  .done-list li:first-child { border-top: 0; }
+  .done-list svg { color: var(--ok); }
+  .done-list li.skip svg { color: var(--ink-3); }
+  .ver { margin-top: 12px; font-size: 11.5px; color: var(--ink-3); }
+  .leaflet-control-attribution { background: rgba(255,255,255,.7) !important; font: 11px "Manrope", sans-serif; }
+  body.pickable #map { cursor: crosshair; }
+
+  @media (max-width: 760px) {
+    :root { --gap: 10px; }
+    #card { top: auto; right: var(--gap); width: auto; max-height: 78vh; padding: 20px 18px 16px; }
+    h1 { font-size: 25px; }
+    .steps { margin-top: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M5 12.5a7 7 0 0 1 14 0"/><path d="M8.5 13a3.5 3.5 0 0 1 7 0"/><circle cx="12" cy="17" r="1.6"/></symbol>
+  <symbol id="i-radar" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3.1-6.3"/><path d="M15.5 8.5 12 12"/><circle cx="12" cy="12" r="1.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+</svg>
+<div id="map" aria-hidden="true"></div>
+
+<main id="card" class="plate">
+  <div class="brand"><span class="brand-mark"><svg class="i"><use href="#i-signal"/></svg></span>MeshBot</div>
+  <div class="steps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div id="stepHost"></div>
+  <div class="ver" id="ver"></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || "eroare");
+  return data;
+}
+
+const map = L.map("map", { zoomControl: false }).setView([45.9, 24.9], 7);     // Romania
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+  { maxNativeZoom: 16, maxZoom: 19, attribution: "© Esri, HERE, Garmin, © OpenStreetMap" }).addTo(map);
+let homeMark = null;
+
+const S = { step: 0, device: { name: "Radio", transport: "serial", serial_port: "", tcp_host: "", tcp_port: 5000 },
+            tested: null, home: null, skipRadio: false };
+
+function setStep(n) {
+  S.step = n;
+  document.querySelectorAll(".steps i").forEach((el, i) => el.classList.toggle("on", i <= n));
+  document.body.classList.toggle("pickable", n === 2);
+  [stepPassword, stepRadio, stepHome, stepDone][n]();
+}
+
+/* 1. password */
+function stepPassword() {
+  $("stepHost").innerHTML = `<div class="step">
+    <div class="kicker">Pasul 1 din 4</div><h1>Bun venit.</h1>
+    <p class="lead">MeshBot îți arată pe o hartă privată unde sunt dispozitivele tale MeshCore și rulează boți pe radioul tău. Începem cu o parolă: pozițiile oamenilor sunt date personale, așa că totul stă în spatele ei.</p>
+    <form id="pwForm">
+      <input type="text" autocomplete="username" value="meshbot" hidden>
+      <label class="f"><span>Parolă (cel puțin 8 caractere)</span><input class="field" type="password" id="pw1" autocomplete="new-password" minlength="8" required></label>
+      <label class="f"><span>Repetă parola</span><input class="field" type="password" id="pw2" autocomplete="new-password" required></label>
+      <div class="err" id="err" role="alert"></div>
+      <div class="actions"><span class="grow"></span><button class="btn dark" type="submit" id="go">Continuă</button></div>
+    </form></div>`;
+  $("pw1").focus();
+  $("pwForm").onsubmit = async e => {
+    e.preventDefault();
+    if ($("pw1").value !== $("pw2").value) { $("err").textContent = "Parolele nu se potrivesc."; return; }
+    $("go").disabled = true;
+    try { await api("/api/auth/setup", { password: $("pw1").value }); setStep(1); }
+    catch (err) { $("err").textContent = err.message; $("go").disabled = false; }
+  };
+}
+
+/* 2. radio */
+let ports = [];
+async function loadPorts() { try { ports = await api("/api/setup/ports"); } catch { ports = []; } }
+async function stepRadio() {
+  await loadPorts();
+  const d = S.device;
+  if (!d.serial_port && ports.length) d.serial_port = ports[0].port;
+  const t = S.tested;
+  $("stepHost").innerHTML = `<div class="step">
+    <div class="kicker">Pasul 2 din 4</div><h1>Radioul botului</h1>
+    <p class="lead">Un radio MeshCore în modul <b>companion</b>, legat prin USB de calculatorul ăsta sau în aceeași rețea WiFi.</p>
+    <div class="seg" role="group" aria-label="Conexiune">
+      <button type="button" data-t="serial" aria-pressed="${d.transport === "serial"}">USB</button>
+      <button type="button" data-t="tcp" aria-pressed="${d.transport === "tcp"}">WiFi</button></div>
+    ${d.transport === "serial" ? `
+      <label class="f"><span>Port</span><div class="inline">
+        <select class="field" id="port">${ports.map(p => `<option value="${esc(p.port)}" ${p.port === d.serial_port ? "selected" : ""}>${esc(p.port)} · ${esc(p.desc)}</option>`).join("")}
+          <option value="" ${!ports.length ? "selected" : ""}>${ports.length ? "Alt port…" : "Niciun port găsit"}</option></select>
+        <button class="btn" type="button" id="rescan" aria-label="Caută din nou porturile"><svg class="i"><use href="#i-refresh"/></svg></button></div></label>
+      <label class="f" id="portOtherWrap" ${ports.find(p => p.port === d.serial_port) ? "hidden" : ""}><span>Port scris de mână</span>
+        <input class="field" id="portOther" placeholder="COM5 sau /dev/ttyUSB0" value="${esc(d.serial_port)}"></label>` : `
+      <div class="row2"><label class="f"><span>Adresă IP</span><input class="field" id="host" placeholder="192.168.1.50" value="${esc(d.tcp_host)}" inputmode="url"></label>
+        <label class="f"><span>Port</span><input class="field" id="tport" type="number" min="1" max="65535" value="${esc(d.tcp_port)}"></label></div>
+      <p class="hint">Conexiunea WiFi nu are parolă: ține radioul doar în rețeaua de acasă.</p>`}
+    <label class="f"><span>Nume, ca să-l recunoști</span><input class="field" id="dname" maxlength="24" value="${esc(d.name)}"></label>
+    ${t ? (t.ok ? `<div class="result"><span class="dot"></span><span><b>Găsit: ${esc(t.name || "radio MeshCore")}</b><small>Răspunde și e gata de folosit.</small></span></div>`
+      : `<div class="result bad"><span class="dot"></span><span><b>Nu l-am găsit</b><small>${esc(t.error || "")}</small>
+          <ul class="tips">${d.transport === "serial" ? `<li>Radioul trebuie să fie în modul companion (pe Cardputer: <b>boot companion</b>).</li>
+          <li>Închide alte programe care folosesc portul (flasher, consolă serială).</li><li>Încearcă alt cablu USB, unele sunt doar de încărcare.</li>`
+          : `<li>Verifică IP-ul în router și că radioul e pornit.</li><li>Firmware-ul trebuie să fie „companion WiFi”.</li>`}</ul></span></div>`) : ""}
+    <div class="err" id="err" role="alert"></div>
+    <div class="actions"><button class="btn link" type="button" id="skip">Mai târziu</button><span class="grow"></span>
+      <button class="btn" type="button" id="test"><svg class="i"><use href="#i-radar"/></svg>Testează</button>
+      <button class="btn dark" type="button" id="next" ${t && t.ok ? "" : "disabled"}>Continuă</button></div></div>`;
+
+  const read = () => {
+    d.name = $("dname").value.trim() || "Radio";
+    if (d.transport === "serial") d.serial_port = ($("port").value || $("portOther").value).trim();
+    else { d.tcp_host = $("host").value.trim(); d.tcp_port = +$("tport").value || 5000; }
+  };
+  document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { read(); d.transport = b.dataset.t; S.tested = null; stepRadio(); });
+  if ($("port")) $("port").onchange = () => { $("portOtherWrap").hidden = !!$("port").value; S.tested = null; $("next").disabled = true; };
+  if ($("rescan")) $("rescan").onclick = () => { read(); stepRadio(); };
+  $("stepHost").oninput = e => { if (e.target.id !== "dname") { S.tested = null; $("next").disabled = true; } };
+  $("test").onclick = async () => {
+    read(); $("err").textContent = "";
+    $("test").disabled = true; $("test").classList.add("spin"); $("test").lastChild.textContent = "Caut…";
+    try { S.tested = await api("/api/setup/test", d); if (S.tested.ok && S.tested.lat != null) S.home = S.home || [S.tested.lat, S.tested.lon]; stepRadio(); }
+    catch (err) { $("err").textContent = err.message; $("test").disabled = false; $("test").classList.remove("spin"); $("test").lastChild.textContent = "Testează"; }
+  };
+  $("next").onclick = () => { read(); S.skipRadio = false; setStep(2); };
+  $("skip").onclick = () => { S.skipRadio = true; setStep(2); };
+}
+
+/* 3. home */
+function drawHome() {
+  if (homeMark) { map.removeLayer(homeMark); homeMark = null; }
+  if (!S.home) return;
+  homeMark = L.marker(S.home, { icon: L.divIcon({ className: "", html: '<div class="homepin"></div>', iconSize: [18, 18] }) })
+    .bindTooltip("acasă", { permanent: true, direction: "top", offset: [0, -10] }).addTo(map);
+}
+function stepHome() {
+  const h = S.home;
+  $("stepHost").innerHTML = `<div class="step">
+    <div class="kicker">Pasul 3 din 4</div><h1>Unde e acasă?</h1>
+    <p class="lead">Membrii auziți de radio direct, fără repetoare, sunt aproape de el. Botul îi pune aici pe hartă.</p>
+    <div class="pick-note">${h ? `<span class="coords">${h[0].toFixed(5)}, ${h[1].toFixed(5)}</span>` : "Atinge harta acolo unde stă radioul."}</div>
+    ${h ? `<p class="hint">Poți muta punctul atingând din nou harta.</p>` : ""}
+    <button class="btn" type="button" id="geo">Folosește locația mea</button>
+    <div class="err" id="err" role="alert"></div>
+    <div class="actions"><button class="btn link" type="button" id="back">Înapoi</button><span class="grow"></span>
+      <button class="btn link" type="button" id="skip">Sari peste</button>
+      <button class="btn dark" type="button" id="next" ${h ? "" : "disabled"}>Continuă</button></div></div>`;
+  drawHome();
+  if (h) map.setView(h, Math.max(map.getZoom(), 14));
+  $("geo").onclick = () => {
+    if (!navigator.geolocation) { $("err").textContent = "Browserul nu poate da locația."; return; }
+    navigator.geolocation.getCurrentPosition(p => { S.home = [p.coords.latitude, p.coords.longitude]; stepHome(); },
+      () => { $("err").textContent = "Locația nu e disponibilă; atinge harta."; }, { timeout: 8000 });
+  };
+  $("back").onclick = () => setStep(1);
+  $("skip").onclick = () => { S.home = null; drawHome(); finish(); };
+  $("next").onclick = finish;
+}
+map.on("click", e => { if (S.step !== 2) return; S.home = [+e.latlng.lat.toFixed(5), +e.latlng.lng.toFixed(5)]; stepHome(); });
+
+/* 4. done */
+async function finish() {
+  try {
+    await api("/api/setup/finish", { device: S.skipRadio ? null : S.device, home_lat: S.home?.[0] ?? null, home_lon: S.home?.[1] ?? null });
+    setStep(3);
+  } catch (err) { $("err").textContent = err.message; }
+}
+function stepDone() {
+  const item = (ok, text) => `<li class="${ok ? "" : "skip"}"><svg class="i"><use href="#${ok ? "i-check" : "i-minus"}"/></svg>${text}</li>`;
+  $("stepHost").innerHTML = `<div class="step">
+    <div class="kicker">Pasul 4 din 4</div><h1>Gata.</h1>
+    <p class="lead">Am creat botul <b>Localizator</b>. Adaugă-ți dispozitivele pe hartă din contactele radioului; pentru GPS, pe fiecare dispozitiv permite locația pentru contactul botului.</p>
+    <ul class="done-list">${item(true, "Parola e setată")}
+      ${item(!S.skipRadio, S.skipRadio ? "Radioul îl adaugi din pagina Boți" : `Radio: ${esc(S.device.name)}`)}
+      ${item(!!S.home, S.home ? "Acasă e pe hartă" : "Acasă o poți seta din botul Localizator")}</ul>
+    <div class="actions"><a class="btn" href="/boti">Boți și radiouri</a><span class="grow"></span><a class="btn dark" href="/">Deschide harta</a></div></div>`;
+}
+
+(async () => {
+  const st = await api("/api/setup/state");
+  $("ver").textContent = `versiunea ${st.version}`;
+  if (st.setup_done && st.has_password) { location.href = "/"; return; }
+  if (!st.has_password) setStep(0);
+  else if (!st.logged_in) location.href = "/boti?next=/setup";
+  else setStep(1);
+})();
+</script>
+</body>
+</html>

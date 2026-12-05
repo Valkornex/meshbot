@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef0f2">
+<title>MeshBot · boți</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --ink: #14171c; --ink-2: #4a515c; --ink-3: #6b7380;
+    --glass: rgba(255,255,255,.66); --glass-strong: rgba(255,255,255,.84); --glass-edge: rgba(255,255,255,.9);
+    --hair: rgba(20,23,28,.08); --field: rgba(255,255,255,.85);
+    --ok: #1f9d6b; --bad: #d2453f; --warn: #b45309;
+    --shadow: 0 18px 40px -18px rgba(20,30,45,.35), 0 2px 6px rgba(20,30,45,.06);
+    --radius: 22px; --gap: 16px; --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #e9ecef; }
+  body { font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .num { font-variant-numeric: tabular-nums; }
+  svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  #map { position: fixed; inset: 0; z-index: 0; background: #e5e8eb; }
+  #map::after { content: ""; position: absolute; inset: 0; background: rgba(233,236,239,.35); pointer-events: none; z-index: 400; transition: opacity .3s; }
+  body.picking #map::after { opacity: 0; }
+
+  .plate { position: fixed; z-index: 500; background: var(--glass); -webkit-backdrop-filter: blur(28px) saturate(170%);
+           backdrop-filter: blur(28px) saturate(170%); border: 1px solid var(--glass-edge); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+  /* top bar */
+  #topbar { top: var(--gap); left: var(--gap); right: var(--gap); height: 60px; padding: 0 10px 0 18px; display: flex; align-items: center; gap: 14px; border-radius: 999px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; letter-spacing: -0.02em; }
+  .brand-mark { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); display: grid; place-items: center; }
+  .brand-mark svg { width: 16px; height: 16px; stroke: #fff; }
+  .crumb { color: var(--ink-3); font-weight: 600; }
+  .spacer { flex: 1; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px;
+         border: 1px solid var(--hair); background: #fff; font-weight: 700; font-size: 13px; white-space: nowrap; text-decoration: none;
+         transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+  .btn:hover { box-shadow: 0 6px 16px -8px rgba(20,30,45,.35); }
+  .btn:active { transform: scale(.97); }
+  .btn.dark { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn.ghost { background: transparent; }
+  .btn.danger { color: var(--bad); }
+  .btn.solid-bad { background: var(--bad); color: #fff; border-color: var(--bad); }
+  .btn[disabled] { opacity: .5; cursor: default; box-shadow: none; }
+  .icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--hair); background: rgba(255,255,255,.7);
+              display: grid; place-items: center; color: var(--ink-2); flex: none; }
+  .icon-btn:hover { color: var(--ink); background: #fff; }
+
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(20,23,28,.05); }
+  .seg button { height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; font-weight: 600; font-size: 13px; color: var(--ink-2); flex: 1; white-space: nowrap; }
+  .seg button:hover { color: var(--ink); background: rgba(255,255,255,.7); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+  /* side plate: bots, radios, access */
+  #side { top: calc(var(--gap) + 72px); left: var(--gap); bottom: var(--gap); width: 360px; display: flex; flex-direction: column; overflow: hidden; }
+  #side .scroll { overflow: auto; padding: 6px 10px 14px; scrollbar-width: thin; }
+  .sec-head { display: flex; align-items: baseline; gap: 10px; padding: 14px 10px 8px; }
+  .sec-head h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .sec-head span { color: var(--ink-3); font-size: 12.5px; font-weight: 500; }
+  .row { display: grid; grid-template-columns: 38px 1fr auto; gap: 12px; align-items: center; width: 100%; text-align: left;
+         padding: 11px 12px; border-radius: 16px; border: 1px solid transparent; background: transparent; transition: background .2s var(--ease); }
+  .row:hover { background: rgba(255,255,255,.6); }
+  .row[aria-current="true"] { background: var(--glass-strong); border-color: var(--hair); box-shadow: 0 8px 20px -14px rgba(20,30,45,.4); }
+  .glyph { width: 38px; height: 38px; border-radius: 12px; background: var(--ink); color: #fff; display: grid; place-items: center; }
+  .glyph.off { background: rgba(20,23,28,.08); color: var(--ink-2); }
+  .r-name, .r-meta { display: block; }
+  a.btn { color: var(--ink); }
+  .r-name { font-weight: 700; font-size: 14.5px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .r-meta { color: var(--ink-3); font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .state { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #b9bfc8; flex: none; }
+  .dot.on { background: var(--ok); }
+  .dot.bad { background: var(--bad); }
+  .add-row { margin: 4px 2px 6px; width: calc(100% - 4px); }
+  .divider { height: 1px; background: var(--hair); margin: 8px 10px; }
+
+  /* editor plate */
+  #editor { top: calc(var(--gap) + 72px); left: calc(var(--gap) + 360px + 16px); bottom: var(--gap); width: 560px; display: none; flex-direction: column; overflow: hidden; }
+  #editor.show { display: flex; animation: rise .45s var(--ease); }
+  @keyframes rise { from { opacity: .55; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  .ed-head { display: flex; align-items: center; gap: 12px; padding: 18px 20px 12px; }
+  .ed-head h3 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+  .ed-head p { margin: 1px 0 0; color: var(--ink-3); font-size: 12.5px; font-weight: 500; }
+  .ed-head > div { flex: 1; min-width: 0; }
+  .ed-body { flex: 1; overflow: auto; padding: 4px 20px 18px; scrollbar-width: thin; }
+  .ed-foot { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--hair); }
+  .ed-foot .left { margin-right: auto; display: flex; gap: 8px; align-items: center; }
+  .ed-foot .ask { font-size: 12.5px; font-weight: 600; color: var(--bad); }
+
+  .group { padding: 14px 0; border-top: 1px solid var(--hair); }
+  .group:first-child { border-top: 0; padding-top: 4px; }
+  .group > h4 { margin: 0 0 10px; font-size: 13px; font-weight: 800; letter-spacing: -0.005em; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .f { display: block; margin-bottom: 10px; min-width: 0; }
+  .f > span { display: block; font-size: 11.5px; font-weight: 600; color: var(--ink-3); margin: 0 0 5px 2px; }
+  .field { width: 100%; height: 42px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--hair); background: var(--field); outline: none; transition: border-color .2s, box-shadow .2s; }
+  textarea.field { height: auto; min-height: 64px; padding: 10px 14px; resize: vertical; line-height: 1.4; }
+  select.field { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink-3) 50%), linear-gradient(135deg, var(--ink-3) 50%, transparent 50%);
+                 background-position: calc(100% - 20px) 18px, calc(100% - 15px) 18px; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
+  .field:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(20,23,28,.08); }
+  .field::placeholder { color: #8a919c; }
+  .hint { font-size: 12px; color: var(--ink-3); margin: -4px 2px 10px; }
+  .hint.warn { color: var(--warn); }
+  .count { font-size: 11px; color: var(--ink-3); text-align: right; margin: -6px 4px 8px; }
+  .count.over { color: var(--bad); font-weight: 700; }
+  .unit { position: relative; }
+  .unit .field { padding-right: 52px; }
+  .unit b { position: absolute; right: 14px; top: 0; line-height: 42px; font-size: 12px; color: var(--ink-3); font-weight: 600; pointer-events: none; }
+
+  .toggle { display: flex; align-items: center; gap: 12px; padding: 8px 0; cursor: pointer; }
+  .toggle .t-text { flex: 1; min-width: 0; }
+  .toggle .t-text b { display: block; font-size: 13.5px; font-weight: 700; }
+  .toggle .t-text small { display: block; font-size: 12px; color: var(--ink-3); font-weight: 500; }
+  .switch { position: relative; width: 42px; height: 26px; flex: none; }
+  .switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .switch i { position: absolute; inset: 0; border-radius: 999px; background: rgba(20,23,28,.14); transition: background .2s var(--ease); pointer-events: none; }
+  .switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff;
+                     box-shadow: 0 2px 4px rgba(20,30,45,.25); transition: transform .25s var(--ease); }
+  .switch input:checked + i { background: var(--ink); }
+  .switch input:checked + i::after { transform: translateX(16px); }
+  .switch input:focus-visible + i { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .types { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .type-card { text-align: left; padding: 16px; border-radius: 18px; border: 1px solid var(--hair); background: rgba(255,255,255,.6); transition: background .2s, box-shadow .2s, transform .2s var(--ease); }
+  .type-card:hover { background: #fff; box-shadow: 0 10px 24px -16px rgba(20,30,45,.45); transform: translateY(-1px); }
+  .type-card .glyph { margin-bottom: 12px; }
+  .type-card b { display: block; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+  .type-card small { display: block; color: var(--ink-3); font-size: 12.5px; font-weight: 500; margin-top: 3px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--hair);
+          background: rgba(255,255,255,.7); font-size: 12.5px; font-weight: 700; color: var(--ink-2); }
+  button.chip:hover { background: #fff; color: var(--ink); }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .chip .x { width: 14px; height: 14px; }
+  .chip .sw { width: 10px; height: 10px; border-radius: 50%; }
+  .vars { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px 0 10px; }
+  .vars button { height: 24px; padding: 0 8px; border-radius: 8px; border: 1px dashed rgba(20,23,28,.2); background: transparent; font-size: 11.5px; font-weight: 700; color: var(--ink-2); font-family: ui-monospace, "Cascadia Mono", monospace; }
+  .vars button:hover { background: #fff; border-style: solid; }
+
+  .cmd { display: grid; grid-template-columns: 120px 1fr 36px; gap: 8px; align-items: start; margin-bottom: 8px; }
+  .cmd .field { height: 40px; }
+  .cmd textarea.field { min-height: 40px; height: 40px; padding: 9px 12px; }
+  .cmd .icon-btn { margin-top: 2px; }
+
+  .picker { position: relative; }
+  .picker .results { position: absolute; left: 0; right: 0; top: 46px; z-index: 5; max-height: 220px; overflow: auto; border-radius: 14px; background: #fff;
+                     box-shadow: var(--shadow); border: 1px solid var(--hair); }
+  .result { display: flex; justify-content: space-between; gap: 10px; width: 100%; border: 0; background: transparent; padding: 9px 12px; text-align: left; font-size: 13px; }
+  .result:hover { background: rgba(20,23,28,.04); }
+  .result span:last-child { color: var(--ink-3); font-size: 12px; white-space: nowrap; }
+
+  .days { display: flex; gap: 6px; margin-bottom: 10px; }
+  .days button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--hair); background: rgba(255,255,255,.7); font-weight: 700; font-size: 12.5px; color: var(--ink-2); }
+  .days button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  .preview { margin-top: 4px; padding: 14px; border-radius: 18px; background: rgba(20,23,28,.04); }
+  .preview h4 { margin: 0 0 2px; font-size: 13px; font-weight: 800; }
+  .preview > p { margin: 0 0 10px; font-size: 12px; color: var(--ink-3); }
+  .bubble { display: grid; grid-template-columns: 74px 1fr; gap: 10px; align-items: start; margin-top: 8px; }
+  .bubble small { font-size: 11.5px; font-weight: 700; color: var(--ink-3); padding-top: 9px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bubble span { background: #fff; border-radius: 14px 14px 14px 4px; padding: 8px 12px; font-size: 13px; box-shadow: 0 4px 12px -8px rgba(20,30,45,.35); overflow-wrap: anywhere; }
+
+  .loc { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+  .loc .btn { margin-bottom: 10px; }
+  .note { display: flex; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.6); border: 1px solid var(--hair); font-size: 12.5px; color: var(--ink-2); margin-bottom: 10px; }
+  .note svg { color: var(--ink-3); margin-top: 1px; }
+
+  /* auth */
+  #gate { top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(400px, calc(100vw - 32px)); padding: 26px 24px 22px; z-index: 900; }
+  #gate h2 { margin: 14px 0 4px; font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
+  #gate p { margin: 0 0 16px; color: var(--ink-3); font-size: 13px; }
+  #gate .btn { width: 100%; margin-top: 4px; }
+  .err { color: var(--bad); font-size: 12.5px; font-weight: 600; min-height: 18px; margin: 2px 2px 8px; }
+
+  /* map pick mode */
+  #pickBar { top: calc(var(--gap) + 72px); left: 50%; transform: translateX(-50%); padding: 8px 8px 8px 18px; border-radius: 999px; display: none; align-items: center; gap: 12px; font-weight: 700; font-size: 13px; }
+  body.picking #pickBar { display: flex; }
+  body.picking #side, body.picking #editor { opacity: 0; pointer-events: none; transform: translateY(8px); }
+  #side, #editor { transition: opacity .3s var(--ease), transform .3s var(--ease); }
+  body.picking #map { cursor: crosshair; }
+
+  #toast { bottom: calc(var(--gap) + 10px); left: 50%; transform: translate(-50%, 20px); padding: 10px 18px; border-radius: 999px; font-weight: 700; font-size: 13px;
+           opacity: 0; pointer-events: none; transition: opacity .3s var(--ease), transform .3s var(--ease); z-index: 950; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast.bad { color: var(--bad); }
+
+  .homepin { width: 16px; height: 16px; border-radius: 50%; background: var(--ink); border: 3px solid #fff; box-shadow: 0 4px 10px rgba(20,30,45,.4); }
+  .leaflet-control-attribution { background: rgba(255,255,255,.7) !important; border-radius: 10px 0 0 0; font: 11px "Manrope", sans-serif; color: var(--ink-3); }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+  @media (max-width: 1000px) {
+    #editor { left: var(--gap); right: var(--gap); width: auto; z-index: 600; }
+  }
+  @media (max-width: 760px) {
+    :root { --gap: 10px; --radius: 20px; }
+    #topbar { height: 56px; padding: 0 8px 0 12px; gap: 8px; }
+    .crumb { display: none; }
+    #side { width: auto; right: var(--gap); top: calc(var(--gap) + 66px); }
+    #editor { top: calc(var(--gap) + 66px); }
+    .types { grid-template-columns: 1fr; }
+    .field-row { grid-template-columns: 1fr; gap: 0; }
+    .cmd { grid-template-columns: 1fr 36px; }
+    .cmd textarea.field { grid-column: 1 / 2; }
+    .cmd .icon-btn { grid-row: 1; grid-column: 2; }
+    .loc { grid-template-columns: 1fr 1fr; }
+    .loc .btn { grid-column: 1 / -1; }
+    .ed-body { padding: 4px 16px 16px; }
+    .bubble { grid-template-columns: 1fr; gap: 2px; }
+    .bubble small { text-align: left; padding: 0 4px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M5 12.5a7 7 0 0 1 14 0"/><path d="M8.5 13a3.5 3.5 0 0 1 7 0"/><circle cx="12" cy="17" r="1.6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z"/><path d="M9 4v13M15 6.5v13"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></symbol>
+  <symbol id="t-locator" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+  <symbol id="t-assistant" viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5Z"/><path d="M8.5 9.5h7M8.5 12.5h4"/></symbol>
+  <symbol id="t-sentinel" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.3 2.9 8 7 9.5 4.1-1.5 7-5.2 7-9.5V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="t-schedule" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2.5h6"/></symbol>
+  <symbol id="d-serial" viewBox="0 0 24 24"><path d="M9 3h6v5H9z"/><path d="M7 8h10v5a5 5 0 0 1-10 0V8Z"/><path d="M12 18v3"/></symbol>
+  <symbol id="d-tcp" viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.5a9.5 9.5 0 0 1 13 0"/><path d="M8.7 16a5 5 0 0 1 6.6 0"/><circle cx="12" cy="19.2" r="1.2"/></symbol>
+  <symbol id="a-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5M14 9l2 2"/></symbol>
+  <symbol id="a-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></symbol>
+</svg>
+
+<div id="map" aria-hidden="true"></div>
+
+<header id="topbar" class="plate">
+  <div class="brand"><span class="brand-mark"><svg class="i"><use href="#i-signal"/></svg></span><span>MeshBot</span><span class="crumb">/ boți</span></div>
+  <div class="spacer"></div>
+  <a class="btn" href="/"><svg class="i"><use href="#i-map"/></svg>Harta</a>
+  <button class="icon-btn" id="logout" aria-label="Ieși din cont" title="Ieși din cont" hidden><svg class="i"><use href="#i-out"/></svg></button>
+</header>
+
+<section id="gate" class="plate" hidden>
+  <span class="brand-mark" style="width:40px;height:40px"><svg class="i" style="width:20px;height:20px"><use href="#a-key"/></svg></span>
+  <h2 id="gateTitle">Intră</h2>
+  <p id="gateText">Pagina asta controlează radiourile, așa că e protejată cu parolă.</p>
+  <form id="gateForm" autocomplete="on">
+    <label class="f"><span>Parolă</span><input class="field" type="password" id="gatePw" autocomplete="current-password" required></label>
+    <label class="f" id="gatePw2Wrap" hidden><span>Repetă parola</span><input class="field" type="password" id="gatePw2" autocomplete="new-password"></label>
+    <div class="err" id="gateErr" role="alert"></div>
+    <button class="btn dark" type="submit" id="gateBtn">Intră</button>
+  </form>
+</section>
+
+<section id="side" class="plate" aria-label="Boți și radiouri" hidden>
+  <div class="scroll">
+    <div class="sec-head"><h2>Boți</h2><span id="botsSub"></span></div>
+    <div id="botList"></div>
+    <button class="btn add-row" id="newBot"><svg class="i"><use href="#i-plus"/></svg>Bot nou</button>
+    <div class="divider"></div>
+    <div class="sec-head"><h2>Radiouri</h2><span id="devSub"></span></div>
+    <div id="devList"></div>
+    <button class="btn add-row" id="newDev"><svg class="i"><use href="#i-plus"/></svg>Radio nou</button>
+    <div class="divider"></div>
+    <div class="sec-head"><h2>Acces</h2></div>
+    <button class="row" data-open="admins"><span class="glyph off"><svg class="i"><use href="#a-users"/></svg></span>
+      <span style="min-width:0"><span class="r-name">Admini</span><span class="r-meta" id="adminsMeta">—</span></span><span></span></button>
+    <button class="row" data-open="password"><span class="glyph off"><svg class="i"><use href="#a-key"/></svg></span>
+      <span style="min-width:0"><span class="r-name">Parolă</span><span class="r-meta">Schimbă parola paginii</span></span><span></span></button>
+  </div>
+</section>
+
+<section id="editor" class="plate" aria-live="polite"></section>
+
+<div id="pickBar" class="plate"><span id="pickText">Atinge harta ca să alegi locul</span><button class="btn" id="pickCancel">Renunță</button></div>
+<div id="toast" class="plate" role="status"></div>
+
+<script>
+/* ================= basics ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const TYPES_ORDER = ["locator", "assistant", "sentinel", "schedule"];
+const NODE_TYPES = { 1: "companion", 2: "repetor", 3: "room server", 4: "senzor" };
+const DAYS = ["L", "Ma", "Mi", "J", "V", "S", "D"];
+const VARS = {
+  common: ["ora", "data", "membri", "pe_harta", "unde", "bot"],
+  assistant: ["nume", "snr"], sentinel: ["membru", "zona", "minute"],
+};
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined });
+  if (res.status === 401 && !path.startsWith("/api/auth")) { showGate(); throw new Error("auth"); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || "eroare");
+  return data;
+}
+let toastT;
+function toast(text, bad) {
+  const t = $("toast"); t.textContent = text; t.classList.toggle("bad", !!bad); t.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+/* ================= map (background, and picker) ================= */
+const BASES = {
+  "Simplu": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+  "Străzi": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  "Satelit": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  "Teren": "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+  "Întunecat": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+};
+const map = L.map("map", { zoomControl: false, attributionControl: true }).setView([44.4325, 26.1039], 11);
+const baseName = BASES[localStorage.getItem("mb.base")] ? localStorage.getItem("mb.base") : "Simplu";
+L.tileLayer(BASES[baseName], { maxNativeZoom: baseName === "Teren" ? 17 : 16, maxZoom: 19,
+  attribution: baseName === "Străzi" ? "© OpenStreetMap" : baseName === "Teren" ? "© OpenStreetMap © OpenTopoMap" : "© Esri, HERE, Garmin, © OpenStreetMap" }).addTo(map);
+const markLayer = L.layerGroup().addTo(map);
+let pickCb = null;
+function pick(text, cb) {
+  pickCb = cb; $("pickText").textContent = text; document.body.classList.add("picking");
+}
+function endPick() { pickCb = null; document.body.classList.remove("picking"); }
+map.on("click", e => { if (!pickCb) return; const cb = pickCb; endPick(); cb(e.latlng); });
+$("pickCancel").onclick = endPick;
+addEventListener("keydown", e => { if (e.key === "Escape" && pickCb) endPick(); });
+
+function drawMarks() {
+  markLayer.clearLayers();
+  const s = edit && edit.kind === "bot" ? edit.draft.settings : null;
+  if (!s) return;
+  if (edit.draft.type === "locator" && s.home_lat != null && s.home_lon != null) {
+    L.marker([s.home_lat, s.home_lon], { icon: L.divIcon({ className: "", html: '<div class="homepin"></div>', iconSize: [16, 16] }) })
+      .bindTooltip("acasă", { permanent: true, direction: "top", offset: [0, -8] }).addTo(markLayer);
+  }
+  if (edit.draft.type === "sentinel" && s.zone_on && s.zone_lat != null && s.zone_lon != null) {
+    L.circle([s.zone_lat, s.zone_lon], { radius: +s.zone_radius_m || 300, color: "#14171c", weight: 2, dashArray: "6 6", fillOpacity: .08 })
+      .bindTooltip(esc(s.zone_name || "zonă"), { permanent: true, direction: "center" }).addTo(markLayer);
+  }
+}
+function focusMarks() {
+  const s = edit?.draft?.settings || {};
+  const p = edit?.draft?.type === "sentinel" ? [s.zone_lat, s.zone_lon] : [s.home_lat, s.home_lon];
+  if (p[0] != null && p[1] != null) map.flyTo(p, 15, { duration: .7 });
+}
+
+/* ================= auth gate ================= */
+let authState = null;
+async function showGate() {
+  authState = await api("/api/auth");
+  if (!authState.has_password) { location.href = "/setup"; return; }
+  const first = false;
+  $("gate").hidden = false; $("side").hidden = true; $("editor").classList.remove("show"); $("logout").hidden = true;
+  $("gateTitle").textContent = first ? "Alege o parolă" : "Intră";
+  $("gateText").textContent = first ? "Pagina asta controlează radiourile. Alege o parolă de cel puțin 8 caractere; doar tu o știi."
+                                    : "Pagina asta controlează radiourile, așa că e protejată cu parolă.";
+  $("gatePw2Wrap").hidden = !first;
+  $("gatePw").autocomplete = first ? "new-password" : "current-password";
+  $("gateBtn").textContent = first ? "Setează parola" : "Intră";
+  $("gateErr").textContent = "";
+  $("gatePw").focus();
+}
+$("gateForm").onsubmit = async e => {
+  e.preventDefault();
+  const pw = $("gatePw").value, first = !authState.has_password;
+  if (first && pw !== $("gatePw2").value) { $("gateErr").textContent = "Parolele nu se potrivesc."; return; }
+  $("gateBtn").disabled = true;
+  try {
+    await api(first ? "/api/auth/setup" : "/api/auth/login", { method: "POST", body: { password: pw } });
+    $("gatePw").value = $("gatePw2").value = "";
+    const next = new URLSearchParams(location.search).get("next");
+    if (next && next.startsWith("/") && !next.startsWith("//")) { location.href = next; return; }
+    $("gate").hidden = true; start();
+  } catch (err) { $("gateErr").textContent = err.message; }
+  finally { $("gateBtn").disabled = false; }
+};
+$("logout").onclick = async () => { await api("/api/auth/logout", { method: "POST" }); location.reload(); };
+
+/* ================= overview ================= */
+let ov = null, contacts = [], edit = null;
+const typeOf = t => ov.types.find(x => x.type === t) || { label: t, blurb: "" };
+const devName = id => (ov.devices.find(d => d.id === id) || {}).name;
+
+async function loadOverview() {
+  ov = await api("/api/admin/overview");
+  drawSide();
+}
+async function loadContacts() { contacts = await api("/api/contacts"); }
+
+function drawSide() {
+  const active = ov.bots.filter(b => b.running).length;
+  $("botsSub").textContent = ov.bots.length ? `${ov.bots.length} · ${active} rulează` : "";
+  $("botList").innerHTML = ov.bots.map(b => {
+    const dev = ov.devices.find(d => d.id === b.device_id);
+    const st = !b.enabled ? ["", "oprit"] : !dev ? ["bad", "fără radio"] : b.running ? ["on", "rulează"] :
+               dev.status.connected ? ["", "pornește"] : ["bad", "radio deconectat"];
+    return `<button class="row" data-bot="${b.id}" aria-current="${edit?.kind === "bot" && edit.draft.id === b.id}">
+      <span class="glyph ${b.enabled ? "" : "off"}"><svg class="i"><use href="#t-${esc(b.type)}"/></svg></span>
+      <span style="min-width:0"><span class="r-name">${esc(b.name)}</span><span class="r-meta">${esc(b.label)} · ${esc(dev ? dev.name : "niciun radio")}</span></span>
+      <span class="state"><i class="dot ${st[0]}"></i>${st[1]}</span></button>`;
+  }).join("") || `<p class="hint" style="margin:0 10px 8px">Niciun bot încă.</p>`;
+
+  const on = ov.devices.filter(d => d.status.connected).length;
+  $("devSub").textContent = ov.devices.length ? `${ov.devices.length} · ${on} conectate` : "";
+  $("devList").innerHTML = ov.devices.map(d => {
+    const n = ov.bots.filter(b => b.device_id === d.id && b.enabled).length;
+    const st = d.status.idle ? ["", "fără boți"] : d.status.connected ? ["on", esc(d.status.radio || "conectat")] : ["bad", "deconectat"];
+    return `<button class="row" data-dev="${d.id}" aria-current="${edit?.kind === "device" && edit.draft.id === d.id}">
+      <span class="glyph off"><svg class="i"><use href="#d-${d.transport === "tcp" ? "tcp" : "serial"}"/></svg></span>
+      <span style="min-width:0"><span class="r-name">${esc(d.name)}</span><span class="r-meta num">${d.transport === "tcp" ? `WiFi · ${esc(d.tcp_host)}:${d.tcp_port}` : `USB · ${esc(d.serial_port)}`} · ${n} ${n === 1 ? "bot" : "boți"}</span></span>
+      <span class="state"><i class="dot ${st[0]}"></i>${st[1]}</span></button>`;
+  }).join("") || `<p class="hint" style="margin:0 10px 8px">Niciun radio încă.</p>`;
+
+  $("adminsMeta").textContent = ov.admins.length ? ov.admins.map(a => a.name || a.pubkey.slice(0, 8)).join(", ") : "Doar membrii hărții pot comanda boții";
+}
+
+$("side").onclick = e => {
+  const r = e.target.closest("[data-bot],[data-dev],[data-open]"); if (!r) return;
+  if (r.dataset.bot) openBot(ov.bots.find(b => b.id === +r.dataset.bot));
+  else if (r.dataset.dev) openDevice(ov.devices.find(d => d.id === +r.dataset.dev));
+  else if (r.dataset.open === "admins") openAdmins();
+  else if (r.dataset.open === "password") openPassword();
+};
+$("newBot").onclick = () => openNewBot();
+$("newDev").onclick = () => openDevice(null);
+
+/* ================= editor shell ================= */
+function shell(title, sub, glyph, body, foot) {
+  const ed = $("editor");
+  const was = ed.classList.contains("show");
+  ed.innerHTML = `<div class="ed-head">${glyph ? `<span class="glyph"><svg class="i"><use href="#${glyph}"/></svg></span>` : ""}
+      <div><h3>${esc(title)}</h3><p>${esc(sub)}</p></div>
+      <button class="icon-btn" id="edClose" aria-label="Închide"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="ed-body" id="edBody">${body}</div>${foot ? `<div class="ed-foot" id="edFoot">${foot}</div>` : ""}`;
+  ed.classList.add("show");
+  if (!was) { ed.classList.remove("show"); void ed.offsetWidth; ed.classList.add("show"); }
+  $("edClose").onclick = closeEditor;
+  drawSide();
+}
+function closeEditor() { edit = null; $("editor").classList.remove("show"); markLayer.clearLayers(); drawSide(); }
+function footer(canDelete, saveLabel = "Salvează") {
+  return `<div class="left">${canDelete ? `<button class="btn ghost danger" id="edDel"><svg class="i"><use href="#i-trash"/></svg>Șterge</button>
+      <span id="edAsk" hidden><span class="ask">Sigur?</span> <button class="btn" id="edNo">Nu</button> <button class="btn solid-bad" id="edYes">Șterge</button></span>` : ""}</div>
+    <button class="btn" id="edCancel">Renunță</button><button class="btn dark" id="edSave">${esc(saveLabel)}</button>`;
+}
+function wireDelete(fn) {
+  if (!$("edDel")) return;
+  $("edDel").onclick = () => { $("edDel").hidden = true; $("edAsk").hidden = false; $("edNo").focus(); };
+  $("edNo").onclick = () => { $("edDel").hidden = false; $("edAsk").hidden = true; };
+  $("edYes").onclick = fn;
+}
+
+/* small builders */
+const field = (label, inner, hint) => `<label class="f"><span>${esc(label)}</span>${inner}</label>${hint ? `<p class="hint">${hint}</p>` : ""}`;
+const input = (k, v, attrs = "") => `<input class="field" data-k="${k}" value="${esc(v ?? "")}" ${attrs}>`;
+const unit = (k, v, u, attrs = "") => `<div class="unit">${input(k, v, `type="number" inputmode="numeric" ${attrs}`)}<b>${esc(u)}</b></div>`;
+const toggle = (k, on, title, sub) => `<label class="toggle"><span class="t-text"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>
+  <span class="switch"><input type="checkbox" data-k="${k}" ${on ? "checked" : ""}><i></i></span></label>`;
+const segOf = (k, cur, opts) => `<div class="seg" style="margin-bottom:10px">${opts.map(([v, l]) =>
+  `<button type="button" data-seg="${k}" data-v="${esc(v)}" aria-pressed="${String(cur) === String(v)}">${esc(l)}</button>`).join("")}</div>`;
+const textArea = (k, v, vars) => `<textarea class="field" data-k="${k}" maxlength="140" rows="2">${esc(v)}</textarea>
+  <div class="count num" data-count="${k}">${(v || "").length}/140</div>
+  <div class="vars">${vars.map(x => `<button type="button" data-var="${k}" data-v="{${x}}">{${x}}</button>`).join("")}</div>`;
+
+function getPath(o, path) { return path.split(".").reduce((a, k) => a?.[k], o); }
+function setPath(o, path, v) { const ks = path.split("."); const last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; }
+
+/* generic input wiring for the bot/device editors: data-k paths into edit.draft */
+function wireInputs(after) {
+  const body = $("edBody");
+  body.oninput = e => {
+    const el = e.target; const k = el.dataset.k; if (!k) return;
+    let v = el.type === "checkbox" ? el.checked : el.value;
+    if (el.type === "number") v = el.value === "" ? null : +el.value;
+    if (el.dataset.kind === "coord") v = el.value.trim() === "" ? null : +el.value.replace(",", ".");
+    setPath(edit.draft, k, v);
+    const c = body.querySelector(`[data-count="${k}"]`);
+    if (c) { c.textContent = `${el.value.length}/140`; c.classList.toggle("over", el.value.length > 140); }
+    if (el.type === "checkbox" && el.dataset.rerender !== undefined) return renderBotBody();
+    after && after(k);
+  };
+  body.onclick = e => {
+    const s = e.target.closest("[data-seg]");
+    if (s) { setPath(edit.draft, s.dataset.seg, isNaN(+s.dataset.v) || s.dataset.v === "" ? s.dataset.v : +s.dataset.v);
+             s.parentElement.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === s)));
+             if (s.dataset.rerender !== undefined) return renderBotBody(); after && after(s.dataset.seg); return; }
+    const vb = e.target.closest("[data-var]");
+    if (vb) { const ta = body.querySelector(`[data-k="${vb.dataset.var}"]`); insertAt(ta, vb.dataset.v); return; }
+  };
+}
+function insertAt(el, text) {
+  const a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? el.value.length;
+  el.value = el.value.slice(0, a) + text + el.value.slice(b); el.focus(); el.selectionStart = el.selectionEnd = a + text.length;
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+/* ================= bots ================= */
+function openNewBot() {
+  edit = { kind: "new" };
+  shell("Bot nou", "Alege ce fel de bot vrei", null,
+    `<div class="types">${TYPES_ORDER.map(t => { const ty = typeOf(t); return `<button class="type-card" data-type="${t}">
+       <span class="glyph"><svg class="i"><use href="#t-${t}"/></svg></span><b>${esc(ty.label)}</b><small>${esc(ty.blurb)}</small></button>`; }).join("")}</div>`, "");
+  $("edBody").onclick = e => {
+    const c = e.target.closest("[data-type]"); if (!c) return;
+    const ty = typeOf(c.dataset.type);
+    const n = ov.bots.filter(b => b.type === ty.type).length;
+    openBot({ id: null, type: ty.type, name: n ? `${ty.label} ${n + 1}` : ty.label, enabled: true,
+              device_id: ov.devices[0]?.id ?? null, settings: clone(ty.defaults) });
+  };
+}
+
+let channels = { did: null, list: [], connected: false };
+async function loadChannels(did) {
+  if (did == null) { channels = { did, list: [], connected: false }; return; }
+  if (channels.did === did && channels.connected) return;
+  try { const r = await api(`/api/admin/devices/${did}/channels`); channels = { did, list: r.channels, connected: r.connected }; }
+  catch { channels = { did, list: [], connected: false }; }
+}
+
+async function openBot(b) {
+  edit = { kind: "bot", draft: clone(b), orig: JSON.stringify(b) };
+  await loadChannels(b.device_id);
+  renderBot();
+  focusMarks();
+}
+function renderBot() {
+  const d = edit.draft, ty = typeOf(d.type);
+  shell(d.id ? d.name : `${ty.label} nou`, d.id ? ty.label : ty.blurb, `t-${d.type}`, "", footer(!!d.id, d.id ? "Salvează" : "Creează botul"));
+  renderBotBody();
+  $("edCancel").onclick = closeEditor;
+  $("edSave").onclick = saveBot;
+  wireDelete(async () => {
+    await api(`/api/admin/bots/${d.id}`, { method: "DELETE" }); toast(`${d.name} a fost șters`); closeEditor(); loadOverview();
+  });
+}
+function renderBotBody() {
+  const d = edit.draft, s = d.settings;
+  const devOpts = `<option value="">Niciun radio (botul stă oprit)</option>` + ov.devices.map(x =>
+    `<option value="${x.id}" ${x.id === d.device_id ? "selected" : ""}>${esc(x.name)} · ${x.transport === "tcp" ? "WiFi" : "USB"}</option>`).join("");
+  const mates = ov.bots.filter(b => b.device_id === d.device_id && b.id !== d.id && b.enabled && d.device_id != null);
+  let html = `<div class="group">
+    ${field("Nume", input("name", d.name, 'maxlength="24"'))}
+    <label class="f"><span>Rulează pe radioul</span><select class="field" id="devSel">${devOpts}</select></label>
+    ${mates.length ? `<p class="hint">Pe același radio mai rulează: ${mates.map(m => esc(m.name)).join(", ")}. Își împart conexiunea; la un DM răspunde botul care știe comanda.</p>` : ""}
+    ${!ov.devices.length ? `<p class="hint warn">Nu ai niciun radio. Adaugă unul din lista din stânga.</p>` : ""}
+    ${toggle("enabled", d.enabled, "Pornit", "Când e oprit, botul nu trimite și nu răspunde nimic.")}
+  </div>`;
+  html += ({ locator: locatorForm, assistant: assistantForm, sentinel: sentinelForm, schedule: scheduleForm })[d.type](s);
+  html += `<div class="group"><div class="preview"><h4>Ce ar trimite</h4><p id="pvSub">Cu datele de acum. Nimic nu pleacă pe radio.</p><div id="pv"></div></div></div>`;
+  $("edBody").innerHTML = html;
+  wireInputs(k => { if (k === "name") $("editor").querySelector("h3").textContent = edit.draft.name || "—";
+                    drawMarks(); schedulePreview(); });
+  $("devSel").onchange = async e => { d.device_id = e.target.value === "" ? null : +e.target.value; await loadChannels(d.device_id); renderBotBody(); };
+  wireExtra();
+  drawMarks(); schedulePreview();
+}
+
+/* --- Localizator --- */
+function locatorForm(s) {
+  return `<div class="group"><h4>Cât de des</h4>
+    <div class="field-row">${field("Caută membrii la fiecare", unit("settings.poll_min", s.poll_min, "min", 'min="10" max="1440"'))}
+    ${field("Pauză între membri", unit("settings.gap_s", s.gap_s, "sec", 'min="5" max="300"'))}</div>
+    <p class="hint">Fiecare cerere consumă airtime pe toată rețeaua, așa că minimul e 10 minute.</p>
+    ${toggle("settings.ask_gps", s.ask_gps, "Cere GPS-ul prin telemetrie", "Altfel folosește doar advertul și repetorul prin care e auzit.")}
+  </div>
+  <div class="group"><h4>Acasă</h4>
+    <p class="hint" style="margin-top:-4px">Unde pune botul membrii auziți direct, fără repetoare.</p>
+    <div class="loc">${field("Latitudine", input("settings.home_lat", s.home_lat, 'data-kind="coord" inputmode="decimal"'))}
+      ${field("Longitudine", input("settings.home_lon", s.home_lon, 'data-kind="coord" inputmode="decimal"'))}
+      <button class="btn" type="button" data-pick="home"><svg class="i"><use href="#i-map"/></svg>Alege pe hartă</button></div>
+  </div>
+  <div class="group"><h4>Comenzi prin DM</h4>
+    ${toggle("settings.cmd_ping", s.cmd_ping, "ping", "Răspunde cu ruta și semnalul.")}
+    ${toggle("settings.cmd_unde", s.cmd_unde, "unde", "Unde e fiecare membru.")}
+    ${toggle("settings.cmd_acum", s.cmd_acum, "acum", "Pornește imediat o rundă de căutare.")}
+  </div>`;
+}
+
+/* --- Asistent --- */
+function assistantForm(s) {
+  return `<div class="group"><h4>Cui răspunde</h4>
+    ${segOf("settings.audience", s.audience, [["grup", "Doar grupului"], ["oricine", "Oricui"]])}
+    <p class="hint">„Grupul” înseamnă membrii hărții și adminii. „Oricui” răspunde și străinilor, deci consumă airtime.</p>
+    ${field("Pauză per expeditor", unit("settings.cooldown_s", s.cooldown_s, "sec", 'min="0" max="3600"'))}
+  </div>
+  <div class="group"><h4>Comenzi</h4>
+    <p class="hint" style="margin-top:-4px">Cuvântul primit prin DM → textul trimis înapoi. Maxim 140 de caractere.</p>
+    <div id="cmds">${s.commands.map((c, i) => `<div class="cmd">
+      ${input(`settings.commands.${i}.word`, c.word, 'maxlength="20" placeholder="cuvânt" aria-label="Cuvânt"')}
+      <textarea class="field" data-k="settings.commands.${i}.reply" maxlength="140" rows="1" placeholder="răspuns" aria-label="Răspuns">${esc(c.reply)}</textarea>
+      <button class="icon-btn" type="button" data-delcmd="${i}" aria-label="Șterge comanda"><svg class="i"><use href="#i-x"/></svg></button></div>`).join("")}</div>
+    <div class="vars" style="margin-top:2px">${[...VARS.common, ...VARS.assistant].map(x => `<button type="button" data-insvar="{${x}}">{${x}}</button>`).join("")}</div>
+    <button class="btn" type="button" id="addCmd" ${s.commands.length >= 20 ? "disabled" : ""}><svg class="i"><use href="#i-plus"/></svg>Comandă</button>
+  </div>`;
+}
+
+/* --- Santinelă --- */
+function sentinelForm(s) {
+  return `<div class="group"><h4>Pe cine urmărește</h4>
+    <div class="chips">${ov.members.map(m => `<button type="button" class="chip" data-watch="${m.pubkey}" aria-pressed="${s.watch.includes(m.pubkey)}">
+      <i class="sw" style="background:${esc(m.color)}"></i>${esc(m.label)}</button>`).join("") || `<span class="hint">Nu ai membri pe hartă.</span>`}</div>
+    <p class="hint">${s.watch.length ? "Doar cei aleși." : "Niciunul ales = toți membrii."}</p>
+  </div>
+  <div class="group"><h4>Tăcere</h4>
+    ${toggle("silentOn", s.silent_min > 0, "Anunță când un membru nu mai e auzit", "Nu răspunde, nu trimite advert, nu are poziție nouă.")}
+    ${s.silent_min > 0 ? `${field("După", unit("settings.silent_min", s.silent_min, "min", 'min="15" max="10080"'))}${textArea("settings.msg_silent", s.msg_silent, [...VARS.common, ...VARS.sentinel])}` : ""}
+  </div>
+  <div class="group"><h4>Zonă</h4>
+    ${toggle("settings.zone_on", s.zone_on, "Anunță la intrarea sau ieșirea dintr-o zonă", "Doar pentru poziții mai precise decât raza zonei (GPS, advert).")}
+    ${s.zone_on ? `<div class="field-row">${field("Nume", input("settings.zone_name", s.zone_name, 'maxlength="24"'))}${field("Rază", unit("settings.zone_radius_m", s.zone_radius_m, "m", 'min="50" max="50000"'))}</div>
+      <div class="loc">${field("Latitudine", input("settings.zone_lat", s.zone_lat, 'data-kind="coord" inputmode="decimal"'))}
+        ${field("Longitudine", input("settings.zone_lon", s.zone_lon, 'data-kind="coord" inputmode="decimal"'))}
+        <button class="btn" type="button" data-pick="zone"><svg class="i"><use href="#i-map"/></svg>Alege pe hartă</button></div>
+      ${segOf("settings.zone_when", s.zone_when, [["intrare", "La intrare"], ["iesire", "La ieșire"], ["ambele", "Amândouă"]]).replace(/data-seg=/g, "data-rerender data-seg=")}
+      ${s.zone_when !== "iesire" ? `<label class="f"><span>Mesaj la intrare</span></label>${textArea("settings.msg_enter", s.msg_enter, [...VARS.common, ...VARS.sentinel])}` : ""}
+      ${s.zone_when !== "intrare" ? `<label class="f"><span>Mesaj la ieșire</span></label>${textArea("settings.msg_exit", s.msg_exit, [...VARS.common, ...VARS.sentinel])}` : ""}` : ""}
+  </div>
+  ${targetsForm(s)}`.replace('data-k="settings.zone_on"', 'data-k="settings.zone_on" data-rerender');
+}
+
+/* --- Mesaj programat --- */
+function scheduleForm(s) {
+  return `<div class="group"><h4>Când</h4>
+    ${field("Ora", input("settings.time", s.time, 'type="time"'))}
+    <div class="days" role="group" aria-label="Zile">${DAYS.map((l, i) => `<button type="button" data-day="${i}" aria-pressed="${s.days.includes(i)}" aria-label="${["luni","marți","miercuri","joi","vineri","sâmbătă","duminică"][i]}">${l}</button>`).join("")}</div>
+  </div>
+  <div class="group"><h4>Mesaj</h4>${textArea("settings.text", s.text, VARS.common)}</div>
+  ${targetsForm(s)}`;
+}
+
+/* --- shared: where alerts and scheduled messages go --- */
+function targetsForm(s) {
+  const chOpts = `<option value="">Niciun canal</option>` + channels.list.map(c =>
+    `<option value="${c.idx}" ${c.idx === s.notify_channel ? "selected" : ""}>${esc(c.name)}</option>`).join("") +
+    (s.notify_channel != null && !channels.list.find(c => c.idx === s.notify_channel) ? `<option value="${s.notify_channel}" selected>canalul ${s.notify_channel}</option>` : "");
+  const pub = channels.list.find(c => c.idx === s.notify_channel && /public|^#/i.test(c.name));
+  return `<div class="group"><h4>Unde trimite</h4>
+    <label class="f"><span>Canal</span><select class="field" id="chanSel" ${channels.connected ? "" : "disabled"}>${chOpts}</select></label>
+    ${!edit.draft.device_id ? `<p class="hint">Alege întâi radioul, ca să-i văd canalele.</p>` : !channels.connected ? `<p class="hint">Radioul nu e conectat acum; canalele apar când se conectează.</p>` : ""}
+    ${pub ? `<p class="hint warn">${esc(pub.name)} e un canal public: îl văd toți. Pentru grupul tău folosește canalul privat.</p>` : ""}
+    <label class="f"><span>Prin DM către</span></label>
+    <div class="chips" id="dmChips">${s.notify_dm.map(k => { const n = contacts.find(c => c.pubkey === k); return `<span class="chip">${esc(n?.name || k.slice(0, 8))}
+      <button type="button" class="icon-btn" style="width:18px;height:18px;border:0;background:none" data-undm="${k}" aria-label="Scoate"><svg class="i x"><use href="#i-x"/></svg></button></span>`; }).join("")}</div>
+    <div class="picker"><input class="field" id="dmSearch" placeholder="Caută în contactele radioului" autocomplete="off" aria-label="Caută destinatar">
+      <div class="results" id="dmResults" hidden></div></div>
+    ${!s.notify_dm.length && s.notify_channel == null ? `<p class="hint warn" style="margin-top:8px">Alege cel puțin un canal sau un destinatar, altfel botul nu are unde trimite.</p>` : ""}
+  </div>`;
+}
+
+function wireExtra() {
+  const d = edit.draft, s = d.settings, body = $("edBody");
+  body.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => {
+    const zone = b.dataset.pick === "zone";
+    pick(zone ? "Atinge harta în centrul zonei" : "Atinge harta acolo unde e casa", ll => {
+      if (zone) { s.zone_lat = +ll.lat.toFixed(5); s.zone_lon = +ll.lng.toFixed(5); }
+      else { s.home_lat = +ll.lat.toFixed(5); s.home_lon = +ll.lng.toFixed(5); }
+      renderBotBody();
+    });
+  });
+  if (d.type === "assistant") {
+    let lastTa = null;
+    body.onfocusin = e => { if (e.target.matches("textarea")) lastTa = e.target; };
+    body.querySelectorAll("[data-insvar]").forEach(b => b.onmousedown = e => e.preventDefault());
+    body.querySelectorAll("[data-insvar]").forEach(b => b.onclick = () => {
+      const ta = lastTa || body.querySelector("#cmds textarea"); if (ta) insertAt(ta, b.dataset.insvar); });
+    $("addCmd").onclick = () => { s.commands.push({ word: "", reply: "" }); renderBotBody(); body.querySelector("#cmds .cmd:last-child input")?.focus(); };
+    body.querySelectorAll("[data-delcmd]").forEach(b => b.onclick = () => { s.commands.splice(+b.dataset.delcmd, 1); renderBotBody(); });
+  }
+  if (d.type === "sentinel") {
+    body.querySelectorAll("[data-watch]").forEach(b => b.onclick = () => {
+      const k = b.dataset.watch; s.watch = s.watch.includes(k) ? s.watch.filter(x => x !== k) : [...s.watch, k]; renderBotBody(); });
+    const so = body.querySelector('[data-k="silentOn"]');
+    if (so) so.onchange = () => { s.silent_min = so.checked ? (s._silent || 120) : (s._silent = s.silent_min, 0); renderBotBody(); };
+  }
+  if (d.type === "schedule") {
+    body.querySelectorAll("[data-day]").forEach(b => b.onclick = () => {
+      const i = +b.dataset.day; s.days = s.days.includes(i) ? s.days.filter(x => x !== i) : [...s.days, i].sort(); renderBotBody(); });
+  }
+  if ($("chanSel")) $("chanSel").onchange = e => { s.notify_channel = e.target.value === "" ? null : +e.target.value; renderBotBody(); };
+  if ($("dmSearch")) {
+    const show = () => {
+      const q = $("dmSearch").value.trim().toLowerCase();
+      const rows = contacts.filter(c => c.type === 1 && !s.notify_dm.includes(c.pubkey) && (!q || (c.name || "").toLowerCase().includes(q))).slice(0, 40);
+      $("dmResults").innerHTML = rows.map(c => `<button type="button" class="result" data-adddm="${c.pubkey}"><span>${esc(c.name || c.pubkey.slice(0, 8))}</span><span>${esc(NODE_TYPES[c.type] || "")}</span></button>`).join("")
+        || `<p class="hint" style="padding:10px 12px;margin:0">Niciun contact găsit.</p>`;
+      $("dmResults").hidden = false;
+    };
+    $("dmSearch").onfocus = show; $("dmSearch").oninput = e => { e.stopPropagation(); show(); };
+    $("dmSearch").onblur = () => setTimeout(() => { if ($("dmResults")) $("dmResults").hidden = true; }, 150);
+    $("dmResults").onmousedown = e => e.preventDefault();
+    $("dmResults").onclick = e => { const b = e.target.closest("[data-adddm]"); if (!b) return; s.notify_dm.push(b.dataset.adddm); renderBotBody(); };
+    body.querySelectorAll("[data-undm]").forEach(b => b.onclick = () => { s.notify_dm = s.notify_dm.filter(k => k !== b.dataset.undm); renderBotBody(); });
+  }
+}
+
+let pvT;
+function schedulePreview() { clearTimeout(pvT); pvT = setTimeout(preview, 250); }
+async function preview() {
+  if (!edit || edit.kind !== "bot" || !$("pv")) return;
+  const d = edit.draft;
+  try {
+    const r = await api("/api/admin/preview", { method: "POST", body: { type: d.type, name: d.name, settings: d.settings } });
+    if (!$("pv")) return;
+    $("pv").innerHTML = r.messages.length ? r.messages.map(m => `<div class="bubble"><small>${esc(m.when)}</small><span>${esc(m.text)}</span></div>`).join("")
+      : `<p class="hint" style="margin:0">Nimic de trimis cu setările astea.</p>`;
+    if (d.type === "schedule") $("pvSub").textContent = r.next ? `Următorul: ${r.next}. Nimic nu pleacă pe radio acum.` : "Nu e aleasă nicio zi.";
+  } catch {}
+}
+
+async function saveBot() {
+  const d = edit.draft;
+  const body = { id: d.id, name: d.name, type: d.type, device_id: d.device_id, enabled: d.enabled, settings: d.settings };
+  $("edSave").disabled = true;
+  try {
+    const r = await api("/api/admin/bots", { method: "POST", body });
+    toast(d.id ? "Salvat. Botul a repornit cu setările noi." : `${d.name} a fost creat`);
+    await loadOverview();
+    openBot(ov.bots.find(b => b.id === r.id));
+  } catch (err) { if (err.message !== "auth") toast(err.message, true); }
+  finally { if ($("edSave")) $("edSave").disabled = false; }
+}
+
+/* ================= radios ================= */
+function openDevice(dev) {
+  const d = dev ? clone(dev) : { id: null, name: ov.devices.length ? "Radio WiFi" : "Cardputer", transport: ov.devices.length ? "tcp" : "serial",
+                                  serial_port: ov.serial_ports[0]?.port || "COM4", tcp_host: "", tcp_port: 5000 };
+  edit = { kind: "device", draft: d };
+  renderDevice();
+}
+function renderDevice() {
+  const d = edit.draft;
+  const st = d.id ? ov.devices.find(x => x.id === d.id)?.status : null;
+  const bots = d.id ? ov.bots.filter(b => b.device_id === d.id) : [];
+  const ports = ov.serial_ports.map(p => p.port);
+  const portOpts = [...new Set([...(d.serial_port ? [d.serial_port] : []), ...ports])].map(p => {
+    const info = ov.serial_ports.find(x => x.port === p);
+    return `<option value="${esc(p)}" ${p === d.serial_port ? "selected" : ""}>${esc(p)}${info ? ` · ${esc(info.desc)}` : " · nu e conectat acum"}</option>`; }).join("");
+  shell(d.id ? d.name : "Radio nou", d.id ? (st?.connected ? `Conectat · ${st.radio || ""}` : st?.idle ? "Niciun bot pe el, deci nu e conectat" : `Deconectat${st?.error ? " · " + st.error : ""}`)
+        : "Un radio MeshCore în modul companion", `d-${d.transport === "tcp" ? "tcp" : "serial"}`, `
+    <div class="group">
+      ${field("Nume", input("name", d.name, 'maxlength="24"'))}
+      <label class="f"><span>Conexiune</span></label>
+      ${segOf("transport", d.transport, [["serial", "USB (serial)"], ["tcp", "WiFi (TCP)"]])}
+      ${d.transport === "serial" ? `
+        <label class="f"><span>Port</span><select class="field" id="portSel">${portOpts}<option value="__other">Alt port…</option></select></label>
+        <div id="portOther" hidden>${field("Port", input("serial_port", d.serial_port, 'placeholder="COM5 sau /dev/ttyUSB0"'))}</div>
+        <p class="hint">Radioul trebuie să fie în modul companion (pe Cardputer: <b>boot companion</b>).</p>` : `
+        <div class="field-row">${field("Adresă", input("tcp_host", d.tcp_host, 'placeholder="192.168.1.50" inputmode="url"'))}${field("Port", input("tcp_port", d.tcp_port, 'type="number" min="1" max="65535"'))}</div>
+        <div class="note"><svg class="i"><use href="#i-info"/></svg><span>Conexiunea WiFi nu are parolă: ține radioul doar în rețeaua de acasă și dă-i IP fix din router.</span></div>`}
+    </div>
+    ${d.id ? `<div class="group"><h4>Boți pe radioul ăsta</h4>${bots.length ? bots.map(b => `<button class="row" data-gobot="${b.id}">
+      <span class="glyph ${b.enabled ? "" : "off"}"><svg class="i"><use href="#t-${esc(b.type)}"/></svg></span>
+      <span style="min-width:0"><span class="r-name">${esc(b.name)}</span><span class="r-meta">${esc(b.label)}${b.enabled ? "" : " · oprit"}</span></span><span></span></button>`).join("")
+      : `<p class="hint" style="margin:0">Niciunul. Un radio se conectează doar când are cel puțin un bot pornit.</p>`}</div>` : ""}`,
+    footer(!!d.id, d.id ? "Salvează" : "Adaugă radioul"));
+  wireInputs();
+  $("edBody").addEventListener("click", e => {
+    const s = e.target.closest("[data-seg]"); if (s) renderDevice();
+    const g = e.target.closest("[data-gobot]"); if (g) openBot(ov.bots.find(b => b.id === +g.dataset.gobot));
+  });
+  if ($("portSel")) $("portSel").onchange = e => {
+    if (e.target.value === "__other") { $("portOther").hidden = false; $("portOther").querySelector("input").focus(); }
+    else { $("portOther").hidden = true; d.serial_port = e.target.value; } };
+  $("edCancel").onclick = closeEditor;
+  $("edSave").onclick = async () => {
+    $("edSave").disabled = true;
+    try {
+      const r = await api("/api/admin/devices", { method: "POST", body: d });
+      toast(d.id ? "Salvat. Radioul se reconectează." : `${d.name} a fost adăugat`);
+      await loadOverview(); openDevice(ov.devices.find(x => x.id === r.id));
+    } catch (err) { if (err.message !== "auth") toast(err.message, true); }
+    finally { if ($("edSave")) $("edSave").disabled = false; }
+  };
+  wireDelete(async () => {
+    await api(`/api/admin/devices/${d.id}`, { method: "DELETE" });
+    toast(`${d.name} a fost șters; boții lui au rămas fără radio`); closeEditor(); loadOverview();
+  });
+  if ($("edDel") && bots.length) $("edAsk").querySelector(".ask").textContent = `Boții lui (${bots.length}) rămân fără radio. Sigur?`;
+}
+
+/* ================= admins ================= */
+function openAdmins() {
+  edit = { kind: "admins", draft: ov.admins.map(a => a.pubkey) };
+  const render = () => {
+    const sel = edit.draft;
+    shell("Admini", "Pot comanda boții prin DM, ca membrii hărții", "a-users", `
+      <div class="group"><p class="hint" style="margin-top:0">Membrii hărții pot deja comanda boții. Adaugă aici alte dispozitive de încredere, de exemplu telefonul tău.</p>
+        <div class="chips">${sel.map(k => { const n = contacts.find(c => c.pubkey === k); return `<span class="chip">${esc(n?.name || k.slice(0, 8))}
+          <button type="button" class="icon-btn" style="width:18px;height:18px;border:0;background:none" data-unadm="${k}" aria-label="Scoate"><svg class="i x"><use href="#i-x"/></svg></button></span>`; }).join("") || `<span class="hint">Niciun admin.</span>`}</div>
+        <div class="picker"><input class="field" id="admSearch" placeholder="Caută în contactele radioului" autocomplete="off" aria-label="Caută contact"><div class="results" id="admResults" hidden></div></div>
+      </div>`, footer(false));
+    const show = () => {
+      const q = $("admSearch").value.trim().toLowerCase();
+      $("admResults").innerHTML = contacts.filter(c => c.type === 1 && !sel.includes(c.pubkey) && (!q || (c.name || "").toLowerCase().includes(q))).slice(0, 40)
+        .map(c => `<button type="button" class="result" data-addadm="${c.pubkey}"><span>${esc(c.name || c.pubkey.slice(0, 8))}</span><span>companion</span></button>`).join("")
+        || `<p class="hint" style="padding:10px 12px;margin:0">Niciun contact găsit.</p>`;
+      $("admResults").hidden = false;
+    };
+    $("admSearch").onfocus = show; $("admSearch").oninput = show;
+    $("admSearch").onblur = () => setTimeout(() => { if ($("admResults")) $("admResults").hidden = true; }, 150);
+    $("admResults").onmousedown = e => e.preventDefault();
+    $("admResults").onclick = e => { const b = e.target.closest("[data-addadm]"); if (!b) return; sel.push(b.dataset.addadm); render(); };
+    $("edBody").querySelectorAll("[data-unadm]").forEach(b => b.onclick = () => { edit.draft = sel.filter(k => k !== b.dataset.unadm); render(); });
+    $("edCancel").onclick = closeEditor;
+    $("edSave").onclick = async () => {
+      try { await api("/api/admin/admins", { method: "POST", body: { pubkeys: edit.draft } }); toast("Adminii au fost salvați"); await loadOverview(); closeEditor(); }
+      catch (err) { if (err.message !== "auth") toast(err.message, true); }
+    };
+  };
+  render();
+}
+
+/* ================= password ================= */
+function openPassword() {
+  edit = { kind: "password" };
+  shell("Parolă", "Parola acestei pagini", "a-key", `<form id="pwForm" class="group" autocomplete="on">
+    <input type="text" autocomplete="username" value="meshbot" hidden>
+    ${field("Parola actuală", `<input class="field" type="password" id="pwOld" autocomplete="current-password" required>`)}
+    ${field("Parola nouă", `<input class="field" type="password" id="pwNew" autocomplete="new-password" minlength="8" required>`)}
+    ${field("Repetă parola nouă", `<input class="field" type="password" id="pwNew2" autocomplete="new-password" required>`)}
+    <div class="err" id="pwErr" role="alert"></div>
+    <p class="hint">După schimbare, celelalte dispozitive trebuie să intre din nou.</p></form>`, footer(false, "Schimbă parola"));
+  $("edCancel").onclick = closeEditor;
+  $("edSave").onclick = async () => {
+    if ($("pwNew").value !== $("pwNew2").value) { $("pwErr").textContent = "Parolele noi nu se potrivesc."; return; }
+    try { await api("/api/auth/password", { method: "POST", body: { old: $("pwOld").value, password: $("pwNew").value } });
+          toast("Parola a fost schimbată"); closeEditor(); }
+    catch (err) { $("pwErr").textContent = err.message; }
+  };
+}
+
+/* ================= start ================= */
+async function start() {
+  $("side").hidden = false; $("logout").hidden = false;
+  await Promise.all([loadOverview(), loadContacts()]);
+  const home = ov.bots.find(b => b.type === "locator")?.settings;
+  if (home?.home_lat != null) map.setView([home.home_lat, home.home_lon], 13);
+  connectWs();
+}
+let wsT;
+function connectWs() {
+  const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.type === "bots" || m.type === "status") { clearTimeout(wsT); wsT = setTimeout(() => loadOverview().catch(() => {}), 400); }
+    if (m.type === "nodes") loadContacts();
+  };
+  ws.onclose = () => setTimeout(connectWs, 3000);
+}
+(async () => {
+  const a = await api("/api/auth");
+  if (a.logged_in) start(); else showGate();
+})();
+</script>
+</body>
+</html>

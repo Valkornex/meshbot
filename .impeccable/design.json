@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T00:00:00Z",
+  "title": "Design System: MeshBot",
+  "extensions": {
+    "colorMeta": {
+      "ink": { "role": "primary", "displayName": "Field Ink", "canonical": "#14171c", "tonalRamp": ["#0b0d10", "#14171c", "#2a2f37", "#4a515c", "#6b7380", "#9aa1ab", "#c9cdd3", "#eef0f2"] },
+      "fresh-lime": { "role": "secondary", "displayName": "Fresh Lime", "canonical": "#d7f75b", "tonalRamp": ["#2a3300", "#3d4a00", "#5d7000", "#87a300", "#b3d61f", "#d7f75b", "#e8fb9f", "#f6fedc"] },
+      "live-green": { "role": "tertiary", "displayName": "Live Green", "canonical": "#1f9d6b", "tonalRamp": ["#063522", "#0b5038", "#137352", "#1f9d6b", "#4dbb8c", "#86d4b0", "#bfe9d4", "#e9f8f0"] },
+      "alarm-red": { "role": "tertiary", "displayName": "Alarm Red", "canonical": "#d2453f", "tonalRamp": ["#3f0f0c", "#6a1b17", "#9c2b25", "#d2453f", "#e07570", "#eba39f", "#f5cfcc", "#fcedec"] },
+      "ink-2": { "role": "neutral", "displayName": "Graphite", "canonical": "#4a515c" },
+      "ink-3": { "role": "neutral", "displayName": "Pencil Grey", "canonical": "#6b7380" },
+      "glass": { "role": "neutral", "displayName": "Milk Glass", "canonical": "rgba(255, 255, 255, 0.66)" },
+      "glass-strong": { "role": "neutral", "displayName": "Strong Glass", "canonical": "rgba(255, 255, 255, 0.84)" },
+      "glass-edge": { "role": "neutral", "displayName": "Glass Edge", "canonical": "rgba(255, 255, 255, 0.9)" },
+      "hair": { "role": "neutral", "displayName": "Hairline", "canonical": "rgba(20, 23, 28, 0.08)" },
+      "canvas": { "role": "neutral", "displayName": "Canvas", "canonical": "#e9ecef" },
+      "paper": { "role": "neutral", "displayName": "Paper", "canonical": "#ffffff" },
+      "repeater-slate": { "role": "neutral", "displayName": "Repeater Slate", "canonical": "#6f7885" },
+      "member-vermilion": { "role": "member", "displayName": "Waypoint Vermilion", "canonical": "#e4572e" },
+      "member-blue": { "role": "member", "displayName": "Waypoint Blue", "canonical": "#2f6fde" },
+      "member-green": { "role": "member", "displayName": "Waypoint Green", "canonical": "#1f9d6b" },
+      "member-violet": { "role": "member", "displayName": "Waypoint Violet", "canonical": "#8b5cf6" },
+      "member-amber": { "role": "member", "displayName": "Waypoint Amber", "canonical": "#b45309" },
+      "member-pink": { "role": "member", "displayName": "Waypoint Pink", "canonical": "#db2777" },
+      "member-teal": { "role": "member", "displayName": "Waypoint Teal", "canonical": "#0e7490" },
+      "member-ink": { "role": "member", "displayName": "Waypoint Ink", "canonical": "#14171c" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Age headline in the detail plate (30px on phone)." },
+      "headline": { "displayName": "Headline", "purpose": "Each member's age in the list; the loudest number on the row (26px on phone)." },
+      "title": { "displayName": "Title", "purpose": "Member name in the detail plate." },
+      "title-sm": { "displayName": "Title small", "purpose": "Plate headings: Membri, Jurnal." },
+      "body": { "displayName": "Body", "purpose": "Base text." },
+      "body-sm": { "displayName": "Body small", "purpose": "Sublines, row meta, log entries, coordinates." },
+      "label": { "displayName": "Label", "purpose": "Units under ages and fact captions." },
+      "control": { "displayName": "Control", "purpose": "Pill tabs, buttons, radio pill." }
+    },
+    "shadows": [
+      { "name": "plate", "value": "0 18px 40px -18px rgba(20,30,45,.35), 0 2px 6px rgba(20,30,45,.06)", "purpose": "Every glass plate and the map tooltip." },
+      { "name": "row-selected", "value": "0 8px 20px -14px rgba(20,30,45,.4)", "purpose": "Current member row inside the list." },
+      { "name": "button-hover", "value": "0 6px 16px -8px rgba(20,30,45,.35)", "purpose": "Buttons, on hover only." },
+      { "name": "pin-drop", "value": "0 8px 18px -6px rgba(20,30,45,.55), inset 0 0 0 2.5px #fff", "purpose": "Waypoint pins on the map." }
+    ],
+    "materials": [
+      { "name": "milk-glass", "value": "background: rgba(255,255,255,.66); backdrop-filter: blur(28px) saturate(170%); border: 1px solid rgba(255,255,255,.9)", "purpose": "The single plate material." },
+      { "name": "focus-ring", "value": "outline: 2px solid #14171c; outline-offset: 2px", "purpose": "Keyboard focus; follows each element's radius." },
+      { "name": "field-focus", "value": "border-color: #14171c; box-shadow: 0 0 0 3px rgba(215,247,91,.6)", "purpose": "Text field focus." }
+    ],
+    "motion": [
+      { "name": "ease", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Expo-out easing for every transition and entrance." },
+      { "name": "rise", "value": "0.5s, translateY(12px) and opacity .55 to rest", "purpose": "Detail plate entrance (0.4s for the tablet log dropdown)." },
+      { "name": "flash", "value": "1.6s lime background to transparent", "purpose": "A member's age when a new fix arrives." },
+      { "name": "ripple", "value": "1.8s x2, scale .4 to 1.5, fade", "purpose": "Ring around a pin on a new fix." },
+      { "name": "breathe", "value": "2.4s infinite, scale .6 to 1.6, fade", "purpose": "Live radio dot when connected." },
+      { "name": "reduced-motion", "value": "animation and transition: none", "purpose": "Honoured globally under prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "tablet", "value": "1180px" },
+      { "name": "phone", "value": "760px" }
+    ],
+    "map": {
+      "baseMaps": [
+        { "name": "Simplu", "source": "Esri World Light Gray Base", "default": true, "note": "Chosen over CARTO Voyager, which now requires an API key; the map stays keyless." },
+        { "name": "Străzi", "source": "OpenStreetMap" },
+        { "name": "Satelit", "source": "Esri World Imagery" },
+        { "name": "Teren", "source": "OpenTopoMap" },
+        { "name": "Întunecat", "source": "Esri World Dark Gray Base" }
+      ],
+      "trail": "member colour, weight 3, opacity .85, dashArray 2 8, round caps; fixes 8px dots, opacity .35 to 1 oldest to newest",
+      "errorCircle": "member colour, weight 1.5, opacity .7, fillOpacity .07, dashArray 5 6",
+      "repeater": "10px white diamond, 2px #6f7885 stroke, 2px radius",
+      "pinAnchor": "iconSize 32x40, iconAnchor 16,39 (the drawn tip)"
+    }
+  },
+  "components": [
+    {
+      "name": "Glass Plate",
+      "kind": "card",
+      "refersTo": "plate",
+      "description": "The single floating surface: milk glass, 28px blur, white rim, soft long shadow.",
+      "html": "<section class=\"ds-plate\"><h2 class=\"ds-plate-h\">Membri</h2><p class=\"ds-plate-sub\">2 membri · 2 pe hartă · 1 cu GPS</p></section>",
+      "css": ".ds-plate { font-family: Manrope, system-ui, sans-serif; color: #14171c; width: 320px; padding: 20px; background: rgba(255,255,255,.66); -webkit-backdrop-filter: blur(28px) saturate(170%); backdrop-filter: blur(28px) saturate(170%); border: 1px solid rgba(255,255,255,.9); border-radius: 22px; box-shadow: 0 18px 40px -18px rgba(20,30,45,.35), 0 2px 6px rgba(20,30,45,.06); } .ds-plate-h { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; } .ds-plate-sub { margin: 4px 0 0; font-size: 12.5px; font-weight: 500; color: #6b7380; }"
+    },
+    {
+      "name": "Dark Pill Button",
+      "kind": "button",
+      "refersTo": "button-dark",
+      "description": "Primary action; the one control that sends on the radio.",
+      "html": "<button class=\"ds-btn ds-btn-dark\"><svg viewBox=\"0 0 24 24\"><path d=\"M20 12a8 8 0 1 1-3.1-6.3\"/><path d=\"M15.5 8.5 12 12\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\"/><path d=\"M16 12a4 4 0 1 1-1.6-3.2\"/></svg>Caută-i acum</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(20,23,28,.08); background: #fff; color: #14171c; font: 700 13px Manrope, system-ui, sans-serif; cursor: pointer; transition: transform .2s cubic-bezier(0.16,1,0.3,1), box-shadow .2s cubic-bezier(0.16,1,0.3,1); } .ds-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .ds-btn:hover { box-shadow: 0 6px 16px -8px rgba(20,30,45,.35); } .ds-btn:active { transform: scale(.97); } .ds-btn:focus-visible { outline: 2px solid #14171c; outline-offset: 2px; } .ds-btn-dark { background: #14171c; color: #fff; border-color: #14171c; }"
+    },
+    {
+      "name": "Pill Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Default action on paper with a hairline border.",
+      "html": "<button class=\"ds-btn-default\"><svg viewBox=\"0 0 24 24\"><path d=\"M12 5v14M5 12h14\"/></svg>Adaugă membru</button>",
+      "css": ".ds-btn-default { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(20,23,28,.08); background: #fff; color: #14171c; font: 700 13px Manrope, system-ui, sans-serif; cursor: pointer; transition: transform .2s cubic-bezier(0.16,1,0.3,1), box-shadow .2s cubic-bezier(0.16,1,0.3,1); } .ds-btn-default svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; } .ds-btn-default:hover { box-shadow: 0 6px 16px -8px rgba(20,30,45,.35); } .ds-btn-default:active { transform: scale(.97); } .ds-btn-default:focus-visible { outline: 2px solid #14171c; outline-offset: 2px; }"
+    },
+    {
+      "name": "Inline Remove Confirmation",
+      "kind": "button",
+      "refersTo": "button-danger-confirm",
+      "description": "Two-step destructive action inside the plate; no browser dialogs.",
+      "html": "<div class=\"ds-confirm\"><span>Scoți de pe hartă?</span><button class=\"ds-cbtn\">Renunță</button><button class=\"ds-cbtn ds-cbtn-bad\">Scoate</button></div>",
+      "css": ".ds-confirm { display: flex; align-items: center; gap: 8px; font-family: Manrope, system-ui, sans-serif; } .ds-confirm span { font-size: 12.5px; font-weight: 600; color: #d2453f; } .ds-cbtn { height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(20,23,28,.08); background: #fff; color: #14171c; font: 700 13px Manrope, system-ui, sans-serif; cursor: pointer; } .ds-cbtn:hover { box-shadow: 0 6px 16px -8px rgba(20,30,45,.35); } .ds-cbtn:focus-visible { outline: 2px solid #14171c; outline-offset: 2px; } .ds-cbtn-bad { background: #d2453f; border-color: #d2453f; color: #fff; }"
+    },
+    {
+      "name": "Segmented Pill Tabs",
+      "kind": "nav",
+      "refersTo": "segmented-tab",
+      "description": "Base-map and trail-interval switcher; active state is solid ink.",
+      "html": "<div class=\"ds-seg\"><button aria-pressed=\"true\">Simplu</button><button aria-pressed=\"false\">Străzi</button><button aria-pressed=\"false\">Satelit</button><button aria-pressed=\"false\">Teren</button></div>",
+      "css": ".ds-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(20,23,28,.05); } .ds-seg button { height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #4a515c; font: 600 13px Manrope, system-ui, sans-serif; cursor: pointer; transition: background .25s cubic-bezier(0.16,1,0.3,1), color .25s cubic-bezier(0.16,1,0.3,1); } .ds-seg button:hover { background: rgba(255,255,255,.7); color: #14171c; } .ds-seg button:focus-visible { outline: 2px solid #14171c; outline-offset: 2px; } .ds-seg button[aria-pressed=\"true\"] { background: #14171c; color: #fff; }"
+    },
+    {
+      "name": "Source Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Names the position source; GPS is solid ink.",
+      "html": "<span class=\"ds-chip ds-chip-gps\">GPS</span> <span class=\"ds-chip\">advert</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font: 700 11px Manrope, system-ui, sans-serif; background: rgba(20,23,28,.06); color: #4a515c; } .ds-chip-gps { background: #14171c; color: #fff; }"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Strong-glass field; focus is an ink border with a lime halo.",
+      "html": "<input class=\"ds-field\" placeholder=\"Caută în contactele radioului\">",
+      "css": ".ds-field { width: 280px; height: 42px; padding: 0 14px; border-radius: 14px; border: 1px solid rgba(20,23,28,.08); background: rgba(255,255,255,.85); color: #14171c; font: 400 14px Manrope, system-ui, sans-serif; outline: none; transition: border-color .2s, box-shadow .2s; } .ds-field::placeholder { color: #8a919c; } .ds-field:focus { border-color: #14171c; box-shadow: 0 0 0 3px rgba(215,247,91,.6); }"
+    },
+    {
+      "name": "Member Row",
+      "kind": "custom",
+      "refersTo": "member-row",
+      "description": "Waypoint pin, name with source and precision, and the age as the loudest number; lime only when fresh.",
+      "html": "<button class=\"ds-person\" aria-current=\"true\"><span class=\"ds-pin\" style=\"background:#e4572e\"><span>TO</span></span><span><span class=\"ds-name\">TAG-OHM</span><span class=\"ds-meta\"><span class=\"ds-c\">GPS</span>±25 m</span></span><span class=\"ds-age\"><b class=\"ds-fresh\">2</b><small>min</small></span></button>",
+      "css": ".ds-person { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; width: 320px; padding: 12px; border-radius: 16px; border: 1px solid transparent; background: transparent; text-align: left; font-family: Manrope, system-ui, sans-serif; color: #14171c; cursor: pointer; transition: background .25s cubic-bezier(0.16,1,0.3,1); } .ds-person:hover { background: rgba(255,255,255,.6); } .ds-person:focus-visible { outline: 2px solid #14171c; outline-offset: 2px; } .ds-person[aria-current=\"true\"] { background: rgba(255,255,255,.84); border-color: rgba(20,23,28,.08); box-shadow: 0 8px 20px -14px rgba(20,30,45,.4); } .ds-pin { width: 34px; height: 34px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); display: grid; place-items: center; box-shadow: inset 0 0 0 2px rgba(255,255,255,.85); } .ds-pin span { transform: rotate(45deg); color: #fff; font-weight: 800; font-size: 12px; } .ds-name { display: block; font-weight: 700; font-size: 14.5px; letter-spacing: -0.01em; } .ds-meta { display: flex; gap: 6px; align-items: center; margin-top: 3px; font-size: 12.5px; font-weight: 500; color: #6b7380; } .ds-c { height: 20px; padding: 0 8px; border-radius: 999px; background: #14171c; color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; } .ds-age { text-align: right; } .ds-age b { display: inline-block; font-size: 30px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; padding: 2px 0; } .ds-age b.ds-fresh { background: #d7f75b; padding: 2px 7px; border-radius: 9px; } .ds-age small { display: block; font-size: 11.5px; font-weight: 600; color: #6b7380; }"
+    },
+    {
+      "name": "Facts Row",
+      "kind": "custom",
+      "refersTo": "plate",
+      "description": "Unboxed facts in the detail plate, separated by hairlines.",
+      "html": "<div class=\"ds-facts\"><div class=\"ds-fact\"><small>Precizie</small><b>±25 m</b></div><div class=\"ds-fact\"><small>Sursă</small><b>GPS</b></div><div class=\"ds-fact\"><small>Puncte traseu</small><b>8</b></div></div>",
+      "css": ".ds-facts { display: flex; width: 480px; padding: 10px 0; border-top: 1px solid rgba(20,23,28,.08); border-bottom: 1px solid rgba(20,23,28,.08); font-family: Manrope, system-ui, sans-serif; color: #14171c; font-variant-numeric: tabular-nums; } .ds-fact { flex: 1; padding: 0 14px; border-left: 1px solid rgba(20,23,28,.08); } .ds-fact:first-child { padding-left: 0; border-left: 0; } .ds-fact small { display: block; font-size: 11.5px; font-weight: 600; color: #6b7380; } .ds-fact b { display: block; margin-top: 2px; font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Field Notebook Under Glass",
+    "overview": "The map is the whole screen. Every instrument floats above it as a milk-glass plate: a translucent white sheet over a heavy blur, with a soft long shadow, so the streets keep reading through the chrome. There is no sidebar and no app frame; the plates are placed at the screen edges and the map runs under all of them, edge to edge.\n\nInside the glass, the content is a field notebook. Each member is a waypoint pin in its own colour, the age of its last fix is the biggest number on its row, a 24-hour trail is a dotted blaze with stamped fixes, and events go into a logbook. Density is calm: a few plates, generous padding, one strong number per member. Ink is near-black; the only bright colour in the chrome is a lime that means \"fresh\". Member colours appear only on pins and on map overlays.\n\nThe interface is light-themed and in Romanian. Base maps can be switched (Simplu, Străzi, Satelit, Teren, Întunecat), and the glass must stay legible over all of them. The default \"Simplu\" is Esri World Light Gray Base, so the map stays keyless and private.",
+    "keyCharacteristics": [
+      "Full-bleed map with floating glass plates; no split layout.",
+      "One loud number per member: the age of its last fix, in heavy tabular figures.",
+      "Lime appears only when a fix is fresh.",
+      "The active state is solid ink in a pill.",
+      "Member colour belongs to the waypoint: pins, trails, error circles.",
+      "Manrope only, with tabular figures for every number."
+    ],
+    "rules": [
+      { "name": "The Lime Means Fresh Rule", "body": "Lime appears only on an age under 30 minutes (and on its brief arrival flash). It is never decoration, a hover colour or a brand fill. If nothing on screen is fresh, there is no lime in the chrome.", "section": "colors" },
+      { "name": "The Colour Belongs To The Waypoint Rule", "body": "Member colours live on the map and on pins. The chrome never takes a member colour for a button, a heading or a surface.", "section": "colors" },
+      { "name": "The Ink Is Active Rule", "body": "The selected or active state is solid ink with white text, in a pill. There is no blue link colour and no tinted selection fill.", "section": "colors" },
+      { "name": "The Age Is Loudest Rule", "body": "In any member context, the age of the last fix is the largest and heaviest number. Counts, precision and coordinates stay smaller (precision and source in the facts row are 800 at 16px).", "section": "typography" },
+      { "name": "The Tabular Rule", "body": "Every number that can change live is set with `font-variant-numeric: tabular-nums`.", "section": "typography" },
+      { "name": "The Sentence Case Rule", "body": "All labels are sentence case at normal tracking. Nothing is uppercased or letter-spaced.", "section": "typography" },
+      { "name": "The One Glass Rule", "body": "Every floating surface is the same milk glass with the same blur, rim and shadow. Don't stack glass on glass for hierarchy; use the strong-glass fill inside a plate instead.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep the map full-bleed and place every control on a milk-glass plate with the shared blur, rim, 22px radius and plate shadow.",
+      "Do make each member's age the largest number in its context (30px row, 36px detail; 26px and 30px on phone), in Manrope 800 with tabular figures.",
+      "Do reserve lime (#d7f75b) for ages under 30 minutes and their arrival flash.",
+      "Do mark active or pressed states with a solid ink pill and white text.",
+      "Do separate facts with hairlines in one unboxed row.",
+      "Do confirm destructive actions inline, in two steps, inside the plate.",
+      "Do honour `prefers-reduced-motion` by removing all animation and transitions."
+    ],
+    "donts": [
+      "Don't split the screen into an admin sidebar and a map; plates float over the map.",
+      "Don't use lime for decoration, hover, branding or any non-freshness meaning.",
+      "Don't paint chrome (buttons, headings, plate fills) in member colours.",
+      "Don't box stats into cards inside a plate.",
+      "Don't use browser `confirm()` or `alert()` dialogs.",
+      "Don't uppercase or letter-space labels."
+    ]
+  }
+}

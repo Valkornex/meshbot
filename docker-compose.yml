@@ -1,0 +1,15 @@
+# Start:   docker compose up -d        Then open http://<this-machine>:8080
+services:
+  meshbot:
+    build: .
+    image: meshbot:latest
+    container_name: meshbot
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/data              # database: members, positions, bots, password hash
+    # Radio on USB (Linux / Raspberry Pi only). Check the name with:  ls /dev/ttyUSB* /dev/ttyACM*
+    # A WiFi radio needs none of this.
+    # devices:
+    #   - /dev/ttyACM0:/dev/ttyACM0

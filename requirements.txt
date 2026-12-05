@@ -1,0 +1,4 @@
+meshcore>=2.3.22,<3
+fastapi>=0.110,<1
+uvicorn[standard]>=0.29,<1
+pyserial>=3.5

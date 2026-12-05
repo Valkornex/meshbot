@@ -1,0 +1,8 @@
+.venv
+data
+config.json
+**/__pycache__
+.impeccable
+tools
+*.md
+!README.md

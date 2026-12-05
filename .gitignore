@@ -1,0 +1,7 @@
+.venv/
+data/
+__pycache__/
+config.json
+NOTITE-LOCALE.md
+.impeccable/review/
+*.db

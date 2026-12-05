@@ -1,0 +1,5 @@
+{
+  "_comment": "Optional. Copy to config.json to change the web address. Radios, bots and home are set in the app.",
+  "web_host": "127.0.0.1",
+  "web_port": 8080
+}

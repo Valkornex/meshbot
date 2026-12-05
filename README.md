@@ -193,6 +193,8 @@ On the **Bots** page, open the radio. When it's connected:
 
 ## Bots
 
+> 📷 **[Visual guide to the Bots page](docs/bots.md)**: every editor, with screenshots.
+
 All bots are created and edited on the **Bots** page. Every bot has a **preview** of what it would send, built with today's data; nothing goes on the air from the preview.
 Several bots can share one radio; a DM is answered by the first bot that knows the command. A trusted sender who writes an unknown command gets the list of commands.
 

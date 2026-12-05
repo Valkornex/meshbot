@@ -193,6 +193,8 @@ Apoi:
 
 ## Boții
 
+> 📷 **[Ghid vizual al paginii Boți](docs/bots.md)** (în engleză): fiecare editor, cu capturi de ecran.
+
 Toți boții se creează și se editează în pagina **Boți**. Fiecare bot are o **previzualizare** a ce ar trimite, cu datele de acum; din previzualizare nu pleacă nimic pe radio.
 Mai mulți boți pot împărți un radio; la un DM răspunde primul bot care știe comanda. Un expeditor de încredere care scrie o comandă necunoscută primește lista de comenzi.
 

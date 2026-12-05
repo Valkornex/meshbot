@@ -9,97 +9,326 @@
 
 [Română](README.ro.md) · **English**
 
-A private, live map of your MeshCore devices, plus bots that run on your own radio.
-The bot sits next to a MeshCore radio in **companion** mode (over USB or WiFi), finds out where your group's
-devices are and shows them on a map that only you can see, behind a password.
+**A private live map and helper bots for your MeshCore group, running on your own radio and your own computer.**
 
-Everything runs at home: positions don't go to the internet and don't show up on the public mesh.
+MeshBot connects to a MeshCore radio in *companion* mode, over USB or WiFi. It asks your group's devices
+where they are and shows them on a map that only you can open. On the same radio it runs small bots that
+answer commands, warn you when someone leaves an area or goes quiet, and send scheduled messages.
+No cloud and no account: positions stay on your computer.
+
+---
+
+## Contents
+
+- [What it is for](#what-it-is-for)
+- [How it works](#how-it-works)
+- [What it can do](#what-it-can-do)
+- [What you need](#what-you-need)
+- [Installation](#installation): [Windows](#windows) · [Linux / Raspberry Pi](#linux--raspberry-pi-service) · [Docker](#docker) · [From source](#from-source)
+- [First run](#first-run)
+- [Everyday use](#everyday-use)
+- [Bots](#bots)
+- [Channels](#channels)
+- [Commands and placeholders](#commands-and-placeholders)
+- [Privacy and safety](#privacy-and-safety)
+- [Be kind to the mesh](#be-kind-to-the-mesh)
+- [Configuration](#configuration)
+- [Update, backup, uninstall](#update-backup-uninstall)
+- [Troubleshooting](#troubleshooting)
+- [For developers](#for-developers)
+- [License](#license)
+
+---
+
+## What it is for
+
+[MeshCore](https://meshcore.co.uk) is an off-grid LoRa mesh network: small radios that relay messages for each other,
+without phone networks or internet. MeshBot is useful when a group uses MeshCore and wants to know where everyone is:
+
+- **family or friends** in the mountains, on a trip, at a festival, where the phone network is weak or missing;
+- **clubs and teams**: hikers, cyclists, radio amateurs, volunteers, search and rescue drills, event staff;
+- **a home base** that keeps an eye on the group and answers questions over the mesh ("where is everyone?").
+
+It is built for **one group, one install**: each person or group runs their own MeshBot with their own radio.
+Nothing is shared with other users of the app.
+
+## How it works
+
+```
+ group devices                 the mesh                  your home
+┌──────────────┐          ┌───────────────┐       ┌─────────────────────────────┐
+│ phone + radio│  ◄─────► │   repeaters   │ ◄───► │ companion radio (USB / WiFi)│
+│ handheld GPS │   LoRa   │  (community)  │       │            │                │
+└──────────────┘          └───────────────┘       │   MeshBot (this app)        │
+                                                  │   map · bots · database     │
+                                                  └────────────┬────────────────┘
+                                                               │ browser, password
+                                                       PC · phone · tablet
+```
+
+1. MeshBot talks to **its own radio** (companion firmware) over USB or WiFi.
+2. Every few minutes the **Locator** bot asks each member of the map for its position, using an encrypted direct message (telemetry).
+3. Devices that allowed location for the bot's contact answer with their GPS position. For the others, MeshBot estimates the position
+   from their advert or from the repeater they are heard through.
+4. Positions are saved in a local database and appear live on the map, with a 24-hour trail.
+5. The other bots use the same radio to answer commands and send alerts.
+
+## What it can do
+
+- **Live private map** of your group: GPS position, accuracy circle, age of the fix, trail for 6 h / 24 h / 7 days, nearby repeaters, 5 base maps.
+- **Four kinds of bots**, several on the same radio: Locator, Assistant (your own commands), Sentinel (area and silence alerts), Scheduled message.
+- **Several radios**: each bot runs on the radio you choose, USB or WiFi.
+- **Channels**: lists the radio's channels, adds private or `#` channels, lets bots answer `!commands` on a channel.
+- **Phone guide**: an "Advertise now" button and the steps for adding the bot on a phone.
+- **Setup guide**, password protection, English and Romanian.
+- **Limits** that protect the mesh airtime (see [Be kind to the mesh](#be-kind-to-the-mesh)).
 
 ## What you need
 
-- **A MeshCore radio with companion firmware**, dedicated to the bot:
-  - **over USB:** for example Heltec V3/V4, LilyGO T3-S3, RAK4631 or Cardputer;
-  - **over WiFi:** an ESP32 board with "companion WiFi" firmware.
-- **A computer that is always on** to run the bot: a Raspberry Pi, a mini PC, a server or your own PC. The radio has to reach a repeater in your area.
-- **On the tracked devices, location allowed for the bot's contact:** in the MeshCore app, Settings → Telemetry → Location.
+| | |
+|---|---|
+| **A radio for the bot** | A MeshCore board with **companion** firmware, used only by MeshBot. Over USB: Heltec V3/V4, LilyGO T3-S3, RAK4631, Seeed XIAO, M5Stack Cardputer and others. Over WiFi: an ESP32 board with **companion WiFi** firmware. Flash it with the [MeshCore web flasher](https://flasher.meshcore.co.uk). |
+| **A computer that stays on** | Windows, Linux or a Raspberry Pi; a mini PC or home server is ideal. Python 3.11+ (installed by the Linux script) or Docker. Very light: a Raspberry Pi 3 is enough. |
+| **Mesh coverage** | The bot's radio must reach the group's devices directly or through repeaters. |
+| **The group's devices** | Any MeshCore device. For a GPS position, the device needs GPS (or the phone's) and must **allow location for the bot's contact**. |
 
-## Install
+> The radio's companion connection serves one program at a time. Don't connect the MeshCore phone app to the bot's radio while MeshBot runs; your phone uses its own radio.
 
-### Raspberry Pi / Linux (Debian, Ubuntu, Raspberry Pi OS)
-```
-git clone <project address> meshbot && cd meshbot
-sudo sh scripts/install-linux.sh
-```
-The script installs MeshBot as a service that starts on its own after a reboot. Data lives in `/var/lib/meshbot`.
-Follow the log with `journalctl -u meshbot -f`.
+## Installation
 
-### Docker
-```
-docker compose up -d
-```
-For a USB radio, uncomment the `devices` section in `docker-compose.yml`. This works on Linux; Docker Desktop on Windows can't pass COM ports through.
-A WiFi radio works anywhere. Data lives in `./data`.
+Pick one of the ways below. After installing, open the address in a browser and follow the [first run](#first-run) guide.
 
 ### Windows
-Install Python 3.11 or newer from python.org and tick "Add python.exe to PATH". Then double-click `scripts\start-windows.bat`.
+
+1. Install **Python 3.11 or newer** from [python.org](https://www.python.org/downloads/). In the installer, tick **"Add python.exe to PATH"**.
+2. Download the project (green **Code** button → **Download ZIP**, or `git clone`) and unzip it, for example into `C:\MeshBot`.
+3. Plug in the radio over USB.
+4. Double-click **`scripts\start-windows.bat`**. The first start prepares Python (a minute or two), then the browser opens at `http://127.0.0.1:8080`.
+
+To stop MeshBot, close the black window. Data is kept in the project's `data` folder.
+
+By default the page opens only on this PC. To reach it from your phone on the home network, copy `config.example.json` to `config.json`,
+set `"web_host": "0.0.0.0"`, restart, then open `http://<the PC's IP>:8080` (allow Python through the Windows firewall when asked).
+
+### Linux / Raspberry Pi (service)
+
+On Debian, Ubuntu or Raspberry Pi OS:
+
+```
+git clone https://github.com/Valkornex/meshbot.git
+cd meshbot
+sudo sh scripts/install-linux.sh
+```
+
+The script:
+- installs Python;
+- creates a `meshbot` system user with access to the serial ports (`dialout`);
+- copies the app to `/opt/meshbot` and keeps data in `/var/lib/meshbot`;
+- sets up a **systemd service** that starts on boot and restarts after errors.
+
+At the end it prints the address to open, for example `http://192.168.1.20:8080`.
+Useful commands: `systemctl status meshbot`, `sudo systemctl restart meshbot`, `journalctl -u meshbot -f` (live log).
+To use another port, run it as `sudo MESHBOT_PORT=8090 sh scripts/install-linux.sh`.
+
+### Docker
+
+```
+git clone https://github.com/Valkornex/meshbot.git
+cd meshbot
+mkdir -p data
+docker compose up -d
+```
+
+Then open `http://<the computer>:8080`. Data is kept in `./data`.
+
+- **WiFi radio:** works as it is, on any system with Docker.
+- **USB radio (Linux only):** find the port with `ls /dev/ttyUSB* /dev/ttyACM*`, uncomment the `devices` section in `docker-compose.yml`,
+  then run `docker compose up -d` again. Docker Desktop on Windows and macOS can't pass USB serial ports into a container.
+- The container runs as user id 1000. If the app can't write its database, run `sudo chown -R 1000:1000 data`.
+
+### From source
+
+For any system with Python 3.11+:
+
+```
+git clone https://github.com/Valkornex/meshbot.git
+cd meshbot
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt        # Windows: .venv\Scripts\pip ...
+.venv/bin/python -m meshbot                      # Windows: .venv\Scripts\python -m meshbot
+```
 
 ## First run
 
-Open `http://<the computer>:8080`. A 4-step guide walks you through setup:
-1. **Password.** The whole app sits behind it, because people's positions are personal data.
-2. **Radio.** USB or WiFi; the "Test" button checks that it answers.
-3. **Home.** Where members heard directly by the radio show up.
-4. **Done.** The **Locator** bot is created.
+Open the page. A 4-step guide sets everything up:
 
-Pick the language (English or Romanian) on the first screen; change it any time on the Bots page → Access → Language.
-It applies to the pages, the log and the replies the bots send on the mesh.
+1. **Language and password.** Pick English or Romanian (top right), then choose a password. The whole app sits behind it, because positions are personal data.
+2. **Radio.** USB (pick the port) or WiFi (IP address and port, usually `5000`). **Test** connects for a moment and shows the radio's name. Nothing is transmitted. You can also skip this and add the radio later.
+3. **Home.** Tap the map where the radio is, or use your location. Members heard directly by the radio, without repeaters, are drawn here.
+4. **Done.** The **Locator** bot is created on your radio.
 
-Then add members to the map from the radio's contacts.
+Next:
+- **Add the bot on the phones** of your group (see [Phones](#phones-adding-the-bot)).
+- **Add members to the map:** on the map, **Add member** → pick the device from the radio's contacts → name and colour.
 
-## How positions are found
+## Everyday use
 
-1. **GPS by telemetry.** The bot asks each member for its position with an encrypted direct message. Only devices that allowed location for the bot's contact answer.
-2. **From the advert.** Repeaters and devices that announce their position.
-3. **Approximate, by repeater.** For devices without GPS, the repeater they are heard through is used. On the map they get a large dotted circle.
-4. **Home.** Devices heard directly, without repeaters, are near the bot.
+### The map
+- The list on the left shows each member: where the position comes from (GPS, advert, direct, via repeater), its accuracy and how old it is. A lime age means fresh (under 30 minutes).
+- Click a member for details and the trail (6 h, 24 h, 7 days). **Remove** takes them off the map; their history stays in the database.
+- **Find them now** asks every member for a position right away. It uses airtime, so it's limited to once every 20 seconds.
+- The top bar switches the base map (Plain, Streets, Satellite, Terrain, Dark). **Log** shows what the bots do, live.
 
-## Bots and radios (the "Bots" page)
+### Phones: adding the bot
+On the **Bots** page, open the radio. When it's connected:
+1. Press **Advertise now**. The radio announces itself to the mesh.
+2. On the phone, in the MeshCore app, the radio shows up under **Contacts** within a few minutes. Check that the first characters of its public key match the ones on the page.
+3. Open the contact and **allow it location by telemetry**: Settings → Telemetry → Location, for chosen contacts only.
+4. Send it a DM: `ping`. If the phone is a map member (or an admin), the bot answers.
 
-- **Radios**: each radio, over USB or WiFi (IP + port 5000). A radio connects only when it has at least one bot switched on.
-- **Bots**: four kinds. Several can run on the same radio; a DM is answered by the bot that knows the command.
-  - **Locator**: asks for positions and puts them on the map. DM commands: `ping`, `where`, `now` (also `unde`, `acum`).
-  - **Assistant**: your own commands, word → reply, with `{name}`, `{time}`, `{members}`, `{where}`…
-  - **Sentinel**: tells you when someone enters or leaves an area, or a member goes quiet.
-  - **Scheduled message**: a message at a set time, on your private channel or by DM.
-- **Admins**: other devices that can command the bots, besides the map members.
+### Who may command the bots
+- **Map members** and **admins** (Bots → Access → Admins) are trusted: the bots answer them.
+- Strangers get no answer, unless you set an Assistant to answer "Anyone".
 
-## Channels and phones
+## Bots
 
-- **Channels come from the radio.** The radio's page reads them straight from the connected radio; the app keeps no list and no keys.
-  From there you add a new private channel (a key is generated for you to give the group), join an existing one (paste its key) or add a `#` channel.
-- **Bots on channels.** The Locator and the Assistant can listen on the channels you pick. On a channel they answer only commands starting with `!`
-  (`!ping`, `!where`), at most once every 30 seconds. The Locator answers on private channels only.
-- **The bot on a phone.** The "Advertise now" button sends the radio's advert; the page shows the steps: the contact shows up in the MeshCore app,
-  you allow it location by telemetry and send it `ping`.
+All bots are created and edited on the **Bots** page. Every bot has a **preview** of what it would send, built with today's data; nothing goes on the air from the preview.
+Several bots can share one radio; a DM is answered by the first bot that knows the command. A trusted sender who writes an unknown word gets the list of commands.
+
+| Bot | What it does | Main settings |
+|---|---|---|
+| **Locator** | Asks members for their position and puts it on the map. Answers `ping`, `where`, `now`. | How often (from 10 min), pause between members, GPS by telemetry on/off, home, which commands, channels it listens on. |
+| **Assistant** | Your own commands: when it gets a word, it answers with your text, which can include placeholders. | Who it answers (group / anyone), pause per sender, up to 20 commands of 140 characters, channels. |
+| **Sentinel** | Warns you when a member **enters or leaves an area**, or has **not been heard** for a while. | Which members, silence after N minutes (from 15), area on the map with radius, enter / exit / both, messages, where to send (channel and/or DMs). |
+| **Scheduled message** | Sends a message at a set time, on chosen days. | Time, days, text, where to send. |
+
+## Channels
+
+MeshCore channels are group chats. A channel is a name plus a 16-byte key:
+- **private**: random key, shared by hand with the group. Only those who have the key read it;
+- **`#` channels** (open): the key comes from the name, so anyone who knows the name can join;
+- **Public**: the well-known channel everyone has.
+
+On the **Bots** page, the radio's page shows the channels **read straight from the radio**. The app keeps no list and no keys.
+From there you can:
+- add a **new private channel**: a key is generated and shown, for you to give to the group;
+- join an **existing private channel**: type its name and paste its key (32 hex characters);
+- add a **`#` channel**;
+- show a private channel's key, or delete a channel from the radio.
+
+**Bots on channels.** In the Locator and Assistant editors, tick the channels to listen on. On a channel, a bot answers only messages that start with `!`
+(for example `!ping`, `!where`), at most once every 30 seconds per channel, and everyone in the channel sees the reply.
+- The **Locator** answers only on **private** channels, so positions never reach open channels.
+- The **Assistant** set to "Group only" answers only on private channels; on open channels `{where}` never shows positions.
+- Anyone can write on an open channel under any name, so the sender of a channel message is never trusted.
+
+## Commands and placeholders
+
+**Locator commands** (by DM, or with `!` in front on a channel the bot listens on). Both languages work:
+
+| Command | Answer |
+|---|---|
+| `ping` (`p`) | `pong` with the route (direct, number of hops) and the signal (SNR) |
+| `where` / `unde` | each member: where they are and how many minutes ago |
+| `now` / `acum` | starts a round of position requests right away |
+
+**Placeholders** for Assistant, Sentinel and Scheduled message texts. English and Romanian names mean the same thing:
+
+| Placeholder | Meaning |
+|---|---|
+| `{time}` `{ora}` | current time, `14:05` |
+| `{date}` `{data}` | today's date, `05.12` |
+| `{members}` `{membri}` | number of map members |
+| `{on_map}` `{pe_harta}` | members that have a position |
+| `{where}` `{unde}` | short summary of where each member is (hidden for strangers and on open channels) |
+| `{bot}` | the bot's name |
+| `{name}` `{nume}` | who sent the command (Assistant) |
+| `{snr}` | signal of the received message (Assistant) |
+| `{member}` `{membru}` · `{zone}` `{zona}` · `{minutes}` `{minute}` | member, area name, minutes of silence (Sentinel) |
+
+## Privacy and safety
+
+- **Positions stay with you.** They are asked for and sent with encrypted direct messages and kept in a local SQLite database. Nothing goes to the internet.
+- **Password.** Every page and every API call needs it. Only a salted hash (PBKDF2) is stored; sessions last 30 days.
+- **What goes on the air:** position requests to members, bot replies and alerts, adverts when you press the button, and channel messages. Nothing else.
+- **Don't expose MeshBot to the internet.** For remote access use a private network such as [Tailscale](https://tailscale.com) or WireGuard.
+- **WiFi radio:** the companion TCP connection has **no password**. Keep the radio on your home network, never on a public one.
+- **Channel keys** stay in the radio; the app shows one only when you ask for it.
 
 ## Be kind to the mesh
 
-Airtime is shared: every request and every message takes up the frequency for everyone. That's why MeshBot sets a few limits:
-- it looks for members at most once every 10 minutes;
-- each bot sends at most 20 messages an hour;
-- it warns you when you pick a public channel.
+Airtime is shared: every request and every message takes the frequency for everyone around. MeshBot sets limits that you can't switch off:
+- members are looked up at most **once every 10 minutes**, with a pause between members;
+- each bot sends at most **20 messages an hour**;
+- on a channel a bot replies at most **once every 30 seconds**, and only to `!commands`;
+- strangers get no answer by default;
+- it warns you when you pick a public or open channel.
 
-Don't put bots on public channels without the community's agreement.
+Don't put bots on public channels without your community's agreement.
 
-## Safety
+## Configuration
 
-- **Password:** the app asks for a password for everything. Only a hash of it is kept in the database.
-- **Access from outside:** don't expose the app directly to the internet. For remote access use a private network, such as Tailscale or WireGuard.
-- **WiFi radio:** the companion connection has no password. Keep the radio on your home network only.
+Radios, bots, home, admins and language are set **in the app**. Only the web server is set outside it:
 
-## Advanced settings
+| Environment variable | `config.json` key | Default | Meaning |
+|---|---|---|---|
+| `MESHBOT_HOST` | `web_host` | `127.0.0.1` (Docker and Linux service: `0.0.0.0`) | address the page listens on; `0.0.0.0` = the whole home network |
+| `MESHBOT_PORT` | `web_port` | `8080` | port of the page |
+| `MESHBOT_DATA` | | `data/` in the project | folder of the database |
+| `MESHBOT_CONFIG` | | `config.json` in the project | path of the optional config file |
 
-Environment variables: `MESHBOT_HOST` (default `127.0.0.1`, in Docker `0.0.0.0`), `MESHBOT_PORT` (default 8080) and `MESHBOT_DATA` (the database folder).
+`config.json` is optional: copy `config.example.json` and change what you need.
+
+## Update, backup, uninstall
+
+**Update**
+- Windows / from source: replace the files with the new version (or `git pull`), then start again.
+- Linux service: `cd meshbot && git pull && sudo sh scripts/install-linux.sh` (the data stays).
+- Docker: `git pull && docker compose up -d --build`.
+
+**Backup:** everything is in one file, `meshbot.db`, in the data folder (`data/`, `/var/lib/meshbot` or `./data`). Stop MeshBot and copy it.
+**Forgot the password?** Stop MeshBot, back up `meshbot.db`, then delete the row `password` from its `kv` table (for example with `sqlite3 meshbot.db "DELETE FROM kv WHERE key='password'"`), start again and set a new one.
+
+**Uninstall (Linux service)**
+```
+sudo systemctl disable --now meshbot
+sudo rm /etc/systemd/system/meshbot.service && sudo systemctl daemon-reload
+sudo rm -r /opt/meshbot            # the app
+sudo rm -r /var/lib/meshbot        # the data, only if you no longer need it
+sudo userdel meshbot
+```
+
+## Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| **"The port is used by another program"** | Close other programs that use the radio: MeshCore web app or flasher, serial monitors, another MeshBot. On Linux, the user must be in `dialout` (the script does this). |
+| **"The port does not exist"** | Is the radio plugged in? Try another USB cable, as some only charge. Press the refresh button next to the port list. |
+| **The radio doesn't answer** | It must run **companion** firmware (USB or WiFi), not repeater or room server. Cardputer: boot it in *companion*. |
+| **WiFi radio unreachable** | Check its IP in your router (give it a fixed one), that the computer is on the same network, and the port (usually 5000). |
+| **A member never gets a GPS position** | On that device: does it have a GPS fix, and is location allowed for the bot's contact (Settings → Telemetry → Location)? Is it a map member? The log says "answered, but does not share its location" or "did not answer". |
+| **A member shows a big dotted circle** | That position is estimated from the repeater it is heard through, not GPS. |
+| **The bot doesn't answer on a channel** | The message must start with `!`; the bot must listen on that channel; the Locator answers only on private channels; at most one reply in 30 seconds. |
+| **Logged out after testing another copy** | Browsers keep the login per address, not per port: two MeshBots on the same address share it. Log in again. |
+| **Can't open the page from the phone** | Set `web_host` to `0.0.0.0` (see [Configuration](#configuration)) and allow the port through the firewall. |
+
+## For developers
+
+```
+meshbot/
+  web.py       FastAPI app: pages, REST API, WebSocket for live updates, login
+  manager.py   one RadioLink per radio that has bots; restarts only what changed
+  link.py      the companion connection: contacts, DMs, channels, adverts
+  bots.py      the four bot types, their settings and limits
+  db.py        SQLite: nodes, members, positions, devices, bots, log, settings
+  auth.py      password hash and session cookie
+  i18n.py      the install's language (ro / en)
+  static/      index.html (map), bot.html (bots and radios), setup.html (guide)
+scripts/       Linux service install, Windows starter
+tools/probe.py quick check that a USB companion radio answers
+```
+
+Built on [`meshcore`](https://pypi.org/project/meshcore/) (Python), FastAPI, SQLite and Leaflet. Contributions are welcome.
 
 ## License
 

@@ -9,97 +9,326 @@
 
 **Română** · [English](README.md)
 
-O hartă privată, live, pentru dispozitivele tale MeshCore, plus boți care rulează pe radioul tău.
-Botul stă lângă un radio MeshCore în modul **companion** (pe USB sau WiFi), află unde sunt dispozitivele
-grupului tău și le arată pe o hartă pe care o vezi doar tu, cu parolă.
+**O hartă privată, live, și boți ajutători pentru grupul tău MeshCore, pe radioul tău și pe calculatorul tău.**
 
-Totul rulează la tine acasă: pozițiile nu pleacă pe internet și nu apar în rețeaua publică.
+MeshBot se conectează la un radio MeshCore în modul *companion*, prin USB sau WiFi. Întreabă dispozitivele grupului
+unde sunt și le arată pe o hartă pe care doar tu o poți deschide. Pe același radio rulează boți mici care răspund la comenzi,
+te anunță când cineva iese dintr-o zonă sau nu mai e auzit și trimit mesaje programate.
+Fără cloud și fără cont: pozițiile rămân pe calculatorul tău.
+
+---
+
+## Cuprins
+
+- [La ce folosește](#la-ce-folosește)
+- [Cum funcționează](#cum-funcționează)
+- [Ce poate face](#ce-poate-face)
+- [Ce îți trebuie](#ce-îți-trebuie)
+- [Instalare](#instalare): [Windows](#windows) · [Linux / Raspberry Pi](#linux--raspberry-pi-serviciu) · [Docker](#docker) · [Din sursă](#din-sursă)
+- [Prima pornire](#prima-pornire)
+- [Folosire zilnică](#folosire-zilnică)
+- [Boții](#boții)
+- [Canale](#canale)
+- [Comenzi și variabile](#comenzi-și-variabile)
+- [Confidențialitate și siguranță](#confidențialitate-și-siguranță)
+- [Fii cuminte cu rețeaua](#fii-cuminte-cu-rețeaua)
+- [Configurare](#configurare)
+- [Actualizare, backup, dezinstalare](#actualizare-backup-dezinstalare)
+- [Probleme frecvente](#probleme-frecvente)
+- [Pentru dezvoltatori](#pentru-dezvoltatori)
+- [Licență](#licență)
+
+---
+
+## La ce folosește
+
+[MeshCore](https://meshcore.co.uk) e o rețea mesh LoRa care merge fără rețea de telefonie și fără internet: radiouri mici care își transmit
+mesajele unul altuia. MeshBot ajută când un grup folosește MeshCore și vrea să știe unde e fiecare:
+
+- **familie sau prieteni** pe munte, în excursie, la un festival, unde semnalul de telefon e slab sau lipsește;
+- **cluburi și echipe**: drumeți, bicicliști, radioamatori, voluntari, exerciții de căutare-salvare, organizatori de evenimente;
+- **o bază acasă** care urmărește grupul și răspunde la întrebări prin rețea („unde e toată lumea?”).
+
+E gândit pentru **un grup, o instalare**: fiecare om sau grup își rulează propriul MeshBot, cu propriul radio.
+Nimic nu se împarte cu alți utilizatori ai aplicației.
+
+## Cum funcționează
+
+```
+ dispozitivele grupului         rețeaua                   acasă la tine
+┌──────────────┐          ┌───────────────┐       ┌─────────────────────────────┐
+│ telefon+radio│  ◄─────► │   repetoare   │ ◄───► │ radio companion (USB / WiFi)│
+│ handheld GPS │   LoRa   │ (comunitatea) │       │            │                │
+└──────────────┘          └───────────────┘       │   MeshBot (aplicația asta)  │
+                                                  │   hartă · boți · bază date  │
+                                                  └────────────┬────────────────┘
+                                                               │ browser, parolă
+                                                       PC · telefon · tabletă
+```
+
+1. MeshBot vorbește cu **propriul radio** (firmware companion), prin USB sau WiFi.
+2. La câteva minute, botul **Localizator** cere fiecărui membru de pe hartă poziția, printr-un mesaj direct criptat (telemetrie).
+3. Dispozitivele care au permis locația pentru contactul botului răspund cu poziția GPS. Pentru celelalte, MeshBot estimează poziția
+   din advert sau după repetorul prin care sunt auzite.
+4. Pozițiile se salvează într-o bază de date locală și apar live pe hartă, cu traseul pe 24 de ore.
+5. Ceilalți boți folosesc același radio ca să răspundă la comenzi și să trimită alerte.
+
+## Ce poate face
+
+- **Hartă privată, live,** a grupului: poziția GPS, cercul de precizie, vechimea poziției, traseul pe 6 h / 24 h / 7 zile, repetoarele din zonă, 5 hărți de bază.
+- **Patru feluri de boți**, mai mulți pe același radio: Localizator, Asistent (comenzile tale), Santinelă (alerte de zonă și de tăcere), Mesaj programat.
+- **Mai multe radiouri**: fiecare bot rulează pe radioul ales, USB sau WiFi.
+- **Canale**: vezi canalele radioului, adaugi canale private sau `#`, iar boții pot răspunde la `!comenzi` pe canal.
+- **Ghid pentru telefon**: butonul „Anunță-te acum” și pașii pentru a adăuga botul pe telefon.
+- **Ghid de instalare**, parolă, română și engleză.
+- **Limite** care protejează airtime-ul rețelei (vezi [Fii cuminte cu rețeaua](#fii-cuminte-cu-rețeaua)).
 
 ## Ce îți trebuie
 
-- **Un radio MeshCore cu firmware companion**, dedicat botului:
-  - **pe USB:** de exemplu Heltec V3/V4, LilyGO T3-S3, RAK4631 sau Cardputer;
-  - **pe WiFi:** o placă ESP32 cu firmware „companion WiFi”.
-- **Un calculator pornit mereu**, pe care stă botul: Raspberry Pi, un mini-PC, un server sau PC-ul tău. Radioul trebuie să ajungă la un repetor din zonă.
-- **Pe dispozitivele urmărite, locația permisă pentru contactul botului:** în aplicația MeshCore, Settings → Telemetry → Location.
+| | |
+|---|---|
+| **Un radio pentru bot** | O placă MeshCore cu firmware **companion**, folosită doar de MeshBot. Pe USB: Heltec V3/V4, LilyGO T3-S3, RAK4631, Seeed XIAO, M5Stack Cardputer și altele. Pe WiFi: o placă ESP32 cu firmware **companion WiFi**. Îl instalezi cu [MeshCore web flasher](https://flasher.meshcore.co.uk). |
+| **Un calculator pornit mereu** | Windows, Linux sau Raspberry Pi; ideal un mini-PC sau un server de acasă. Python 3.11+ (îl instalează scriptul de Linux) sau Docker. E foarte ușor: ajunge un Raspberry Pi 3. |
+| **Acoperire** | Radioul botului trebuie să ajungă la dispozitivele grupului, direct sau prin repetoare. |
+| **Dispozitivele grupului** | Orice dispozitiv MeshCore. Pentru poziție GPS, dispozitivul are nevoie de GPS (al lui sau al telefonului) și trebuie să **permită locația pentru contactul botului**. |
+
+> Conexiunea companion a radioului servește un singur program odată. Nu conecta aplicația MeshCore de pe telefon la radioul botului cât rulează MeshBot; telefonul tău folosește radioul lui.
 
 ## Instalare
 
-### Raspberry Pi / Linux (Debian, Ubuntu, Raspberry Pi OS)
-```
-git clone <adresa proiectului> meshbot && cd meshbot
-sudo sh scripts/install-linux.sh
-```
-Scriptul instalează MeshBot ca serviciu, care pornește singur după restart. Datele stau în `/var/lib/meshbot`.
-Jurnalul se vede cu `journalctl -u meshbot -f`.
-
-### Docker
-```
-docker compose up -d
-```
-Pentru un radio pe USB, decomentează secțiunea `devices` din `docker-compose.yml`. Merge pe Linux; Docker Desktop pe Windows nu poate da acces la porturile COM.
-Un radio pe WiFi merge oriunde. Datele stau în `./data`.
+Alege una dintre variantele de mai jos. După instalare, deschide adresa în browser și urmează ghidul de la [prima pornire](#prima-pornire).
 
 ### Windows
-Instalează Python 3.11 sau mai nou de pe python.org și bifează „Add python.exe to PATH”. Apoi dă dublu-clic pe `scripts\start-windows.bat`.
+
+1. Instalează **Python 3.11 sau mai nou** de pe [python.org](https://www.python.org/downloads/). În instalare bifează **„Add python.exe to PATH”**.
+2. Descarcă proiectul (butonul verde **Code** → **Download ZIP**, sau `git clone`) și dezarhivează-l, de exemplu în `C:\MeshBot`.
+3. Conectează radioul prin USB.
+4. Dă dublu-clic pe **`scripts\start-windows.bat`**. La prima pornire se pregătește Python (un minut-două), apoi se deschide browserul la `http://127.0.0.1:8080`.
+
+Ca să oprești MeshBot, închide fereastra neagră. Datele stau în folderul `data` al proiectului.
+
+Implicit, pagina se deschide doar pe PC-ul ăsta. Ca s-o deschizi de pe telefon în rețeaua de acasă, copiază `config.example.json` în `config.json`,
+pune `"web_host": "0.0.0.0"`, repornește, apoi deschide `http://<IP-ul PC-ului>:8080` (permite Python în firewall-ul Windows când te întreabă).
+
+### Linux / Raspberry Pi (serviciu)
+
+Pe Debian, Ubuntu sau Raspberry Pi OS:
+
+```
+git clone https://github.com/Valkornex/meshbot.git
+cd meshbot
+sudo sh scripts/install-linux.sh
+```
+
+Scriptul:
+- instalează Python;
+- creează utilizatorul de sistem `meshbot`, cu acces la porturile seriale (`dialout`);
+- copiază aplicația în `/opt/meshbot` și ține datele în `/var/lib/meshbot`;
+- face un **serviciu systemd**, care pornește la boot și repornește după erori.
+
+La final afișează adresa de deschis, de exemplu `http://192.168.1.20:8080`.
+Comenzi utile: `systemctl status meshbot`, `sudo systemctl restart meshbot`, `journalctl -u meshbot -f` (jurnal live).
+Pentru alt port: `sudo MESHBOT_PORT=8090 sh scripts/install-linux.sh`.
+
+### Docker
+
+```
+git clone https://github.com/Valkornex/meshbot.git
+cd meshbot
+mkdir -p data
+docker compose up -d
+```
+
+Apoi deschide `http://<calculatorul>:8080`. Datele stau în `./data`.
+
+- **Radio pe WiFi:** merge așa cum e, pe orice sistem cu Docker.
+- **Radio pe USB (doar Linux):** află portul cu `ls /dev/ttyUSB* /dev/ttyACM*`, decomentează secțiunea `devices` din `docker-compose.yml`,
+  apoi rulează din nou `docker compose up -d`. Docker Desktop pe Windows și macOS nu poate da porturile seriale USB unui container.
+- Containerul rulează cu utilizatorul 1000. Dacă aplicația nu își poate scrie baza de date, rulează `sudo chown -R 1000:1000 data`.
+
+### Din sursă
+
+Pe orice sistem cu Python 3.11+:
+
+```
+git clone https://github.com/Valkornex/meshbot.git
+cd meshbot
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt        # Windows: .venv\Scripts\pip ...
+.venv/bin/python -m meshbot                      # Windows: .venv\Scripts\python -m meshbot
+```
 
 ## Prima pornire
 
-Deschide `http://<calculatorul>:8080`. Un ghid în 4 pași te duce prin configurare:
-1. **Parola.** Toată aplicația stă în spatele ei, pentru că pozițiile oamenilor sunt date personale.
-2. **Radioul.** USB sau WiFi; butonul „Testează” verifică dacă răspunde.
-3. **Acasă.** Unde apar membrii auziți direct de radio.
-4. **Gata.** Se creează botul **Localizator**.
+Deschide pagina. Un ghid în 4 pași configurează totul:
 
-Limba (română sau engleză) o alegi din primul ecran și o poți schimba oricând din pagina Boți → Acces → Limbă.
-Ea se aplică paginilor, jurnalului și răspunsurilor pe care boții le trimit în rețea.
+1. **Limba și parola.** Alege română sau engleză (dreapta sus), apoi o parolă. Toată aplicația stă în spatele ei, pentru că pozițiile sunt date personale.
+2. **Radioul.** USB (alegi portul) sau WiFi (adresa IP și portul, de obicei `5000`). **Testează** se conectează o clipă și îți arată numele radioului. Nu se transmite nimic. Poți sări peste pas și adăuga radioul mai târziu.
+3. **Acasă.** Atinge harta acolo unde stă radioul sau folosește locația ta. Membrii auziți direct de radio, fără repetoare, apar aici.
+4. **Gata.** Se creează botul **Localizator** pe radioul tău.
 
-Apoi adaugi membrii pe hartă din contactele radioului.
+Apoi:
+- **Adaugă botul pe telefoanele** grupului (vezi [Telefoane](#telefoane-cum-adaugi-botul)).
+- **Adaugă membrii pe hartă:** pe hartă, **Adaugă membru** → alegi dispozitivul din contactele radioului → nume și culoare.
 
-## Cum află pozițiile
+## Folosire zilnică
 
-1. **GPS prin telemetrie.** Botul cere, prin mesaj direct criptat, poziția fiecărui membru. Răspunde doar dispozitivul care a permis locația pentru contactul botului.
-2. **Din advert.** Repetoarele și dispozitivele care își anunță poziția.
-3. **Aproximativ, după repetor.** Pentru dispozitive fără GPS se folosește repetorul prin care sunt auzite. Pe hartă apar cu un cerc mare punctat.
-4. **Acasă.** Dispozitivele auzite direct, fără repetoare, sunt lângă bot.
+### Harta
+- Lista din stânga arată fiecare membru: de unde vine poziția (GPS, advert, direct, prin repetor), precizia și cât de veche e. Vechimea pe fond verde-lime înseamnă proaspătă (sub 30 de minute).
+- Clic pe un membru pentru detalii și traseu (6 h, 24 h, 7 zile). **Scoate** îl ia de pe hartă; istoricul rămâne în baza de date.
+- **Caută-i acum** cere imediat poziția tuturor membrilor. Consumă airtime, așa că merge cel mult o dată la 20 de secunde.
+- Bara de sus schimbă harta de bază (Simplu, Străzi, Satelit, Teren, Întunecat). **Jurnalul** arată live ce fac boții.
 
-## Boți și radiouri (pagina „Boți”)
+### Telefoane: cum adaugi botul
+În pagina **Boți**, deschide radioul. Când e conectat:
+1. Apasă **Anunță-te acum**. Radioul se anunță în rețea.
+2. Pe telefon, în aplicația MeshCore, radioul apare la **Contacte** în câteva minute. Verifică dacă primele caractere ale cheii publice sunt aceleași ca pe pagină.
+3. Deschide contactul și **permite-i locația prin telemetrie**: Settings → Telemetry → Location, doar pentru contactele alese.
+4. Trimite-i un DM: `ping`. Dacă telefonul e membru pe hartă (sau admin), botul răspunde.
 
-- **Radiouri**: fiecare radio, pe USB sau WiFi (IP + port 5000). Un radio se conectează doar când are cel puțin un bot pornit.
-- **Boți**: patru tipuri. Mai mulți pot rula pe același radio; la un DM răspunde botul care știe comanda.
-  - **Localizator**: cere pozițiile și le pune pe hartă. Comenzi prin DM: `ping`, `unde`, `acum`.
-  - **Asistent**: comenzile tale, cuvânt → răspuns, cu `{nume}`, `{ora}`, `{membri}`, `{unde}`…
-  - **Santinelă**: anunță intrarea sau ieșirea dintr-o zonă, ori un membru care nu mai e auzit.
-  - **Mesaj programat**: un mesaj la oră fixă, pe canalul tău privat sau prin DM.
-- **Admini**: alte dispozitive care pot comanda boții, pe lângă membrii hărții.
+### Cine poate comanda boții
+- **Membrii hărții** și **adminii** (Boți → Acces → Admini) sunt de încredere: boții le răspund.
+- Străinii nu primesc răspuns, decât dacă setezi un Asistent să răspundă „Oricui”.
 
-## Canale și telefon
+## Boții
 
-- **Canalele vin din radio.** Pagina radioului le citește direct din radioul conectat; aplicația nu păstrează nicio listă și nicio cheie.
-  De acolo adaugi un canal privat nou (cheia se generează și o dai grupului), intri într-unul existent (lipești cheia) sau adaugi un canal `#`.
-- **Boții pe canale.** Localizatorul și Asistentul pot asculta pe canalele alese. Pe canal răspund doar la comenzi cu `!` în față
-  (`!ping`, `!unde`), cel mult o dată la 30 de secunde. Localizatorul răspunde doar pe canale private.
-- **Botul pe telefon.** Butonul „Anunță-te acum” trimite advertul radioului; pagina arată pașii: contactul apare în aplicația MeshCore,
-  îi permiți locația prin telemetrie și îi trimiți `ping`.
+Toți boții se creează și se editează în pagina **Boți**. Fiecare bot are o **previzualizare** a ce ar trimite, cu datele de acum; din previzualizare nu pleacă nimic pe radio.
+Mai mulți boți pot împărți un radio; la un DM răspunde primul bot care știe comanda. Un expeditor de încredere care scrie un cuvânt necunoscut primește lista de comenzi.
+
+| Bot | Ce face | Setări principale |
+|---|---|---|
+| **Localizator** | Cere poziția membrilor și o pune pe hartă. Răspunde la `ping`, `unde`, `acum`. | Cât de des (de la 10 min), pauza între membri, GPS prin telemetrie da/nu, acasă, ce comenzi, pe ce canale ascultă. |
+| **Asistent** | Comenzile tale: când primește un cuvânt, răspunde cu textul tău, care poate conține variabile. | Cui răspunde (grup / oricui), pauză per expeditor, până la 20 de comenzi a câte 140 de caractere, canale. |
+| **Santinelă** | Te anunță când un membru **intră sau iese dintr-o zonă**, ori **nu mai e auzit** de ceva vreme. | Ce membri, tăcere după N minute (de la 15), zona pe hartă cu rază, intrare / ieșire / amândouă, mesajele, unde trimite (canal și/sau DM-uri). |
+| **Mesaj programat** | Trimite un mesaj la o oră fixă, în zilele alese. | Ora, zilele, textul, unde trimite. |
+
+## Canale
+
+Canalele MeshCore sunt chaturi de grup. Un canal e un nume plus o cheie de 16 octeți:
+- **privat**: cheie aleatoare, dată de mână grupului. Doar cine are cheia îl citește;
+- **canale `#`** (deschise): cheia se calculează din nume, deci oricine știe numele poate intra;
+- **Public**: canalul cunoscut, pe care îl are toată lumea.
+
+În pagina **Boți**, pagina radioului arată canalele **citite direct din radio**. Aplicația nu păstrează nicio listă și nicio cheie.
+De acolo poți:
+- adăuga un **canal privat nou**: se generează o cheie și ți se arată, ca s-o dai grupului;
+- intra într-un **canal privat existent**: scrii numele și lipești cheia (32 de caractere hexazecimale);
+- adăuga un **canal `#`**;
+- vedea cheia unui canal privat sau șterge un canal de pe radio.
+
+**Boții pe canale.** În editorul Localizatorului și al Asistentului bifezi canalele pe care ascultă. Pe canal, botul răspunde doar la mesajele care încep cu `!`
+(de exemplu `!ping`, `!unde`), cel mult o dată la 30 de secunde pe canal, iar răspunsul îl văd toți din canal.
+- **Localizatorul** răspunde doar pe canale **private**, ca pozițiile să nu ajungă niciodată pe canale deschise.
+- **Asistentul** setat „Doar grupului” răspunde doar pe canale private; pe canalele deschise `{unde}` nu arată niciodată pozițiile.
+- Pe un canal deschis oricine poate scrie sub orice nume, așa că expeditorul unui mesaj de pe canal nu e niciodată considerat de încredere.
+
+## Comenzi și variabile
+
+**Comenzile Localizatorului** (prin DM, sau cu `!` în față pe un canal ascultat). Merg în ambele limbi:
+
+| Comandă | Răspuns |
+|---|---|
+| `ping` (`p`) | `pong` cu ruta (direct, câte hop-uri) și semnalul (SNR) |
+| `unde` / `where` | fiecare membru: unde e și acum câte minute |
+| `acum` / `now` | pornește imediat o rundă de cereri de poziție |
+
+**Variabile** pentru textele Asistentului, Santinelei și Mesajului programat. Numele în română și în engleză înseamnă același lucru:
+
+| Variabilă | Ce pune |
+|---|---|
+| `{ora}` `{time}` | ora curentă, `14:05` |
+| `{data}` `{date}` | data de azi, `05.12` |
+| `{membri}` `{members}` | câți membri are harta |
+| `{pe_harta}` `{on_map}` | câți membri au poziție |
+| `{unde}` `{where}` | rezumat scurt cu unde e fiecare membru (ascuns pentru străini și pe canale deschise) |
+| `{bot}` | numele botului |
+| `{nume}` `{name}` | cine a trimis comanda (Asistent) |
+| `{snr}` | semnalul mesajului primit (Asistent) |
+| `{membru}` `{member}` · `{zona}` `{zone}` · `{minute}` `{minutes}` | membrul, numele zonei, minutele de tăcere (Santinelă) |
+
+## Confidențialitate și siguranță
+
+- **Pozițiile rămân la tine.** Se cer și se trimit prin mesaje directe criptate și se păstrează într-o bază de date SQLite locală. Nimic nu pleacă pe internet.
+- **Parola.** Orice pagină și orice apel API o cer. Se păstrează doar un hash cu sare (PBKDF2); sesiunea ține 30 de zile.
+- **Ce pleacă pe radio:** cererile de poziție către membri, răspunsurile și alertele boților, advertul când apeși butonul și mesajele pe canale. Altceva nimic.
+- **Nu expune MeshBot pe internet.** Pentru acces din afară folosește o rețea privată, de exemplu [Tailscale](https://tailscale.com) sau WireGuard.
+- **Radio pe WiFi:** conexiunea companion TCP **nu are parolă**. Ține radioul în rețeaua de acasă, niciodată într-una publică.
+- **Cheile canalelor** stau în radio; aplicația îți arată una doar când o ceri.
 
 ## Fii cuminte cu rețeaua
 
-Airtime-ul e comun: fiecare cerere și fiecare mesaj ocupă frecvența pentru toți. De aceea MeshBot impune câteva limite:
-- caută membrii cel mult o dată la 10 minute;
-- fiecare bot trimite cel mult 20 de mesaje pe oră;
-- avertizează când alegi un canal public.
+Airtime-ul e comun: fiecare cerere și fiecare mesaj ocupă frecvența pentru toți din jur. MeshBot are limite pe care nu le poți opri:
+- membrii sunt căutați cel mult **o dată la 10 minute**, cu pauză între ei;
+- fiecare bot trimite cel mult **20 de mesaje pe oră**;
+- pe un canal, botul răspunde cel mult **o dată la 30 de secunde**, și doar la `!comenzi`;
+- străinii nu primesc răspuns, implicit;
+- te avertizează când alegi un canal public sau deschis.
 
 Nu pune boți pe canalele publice fără acordul comunității.
 
-## Siguranță
+## Configurare
 
-- **Parola:** aplicația cere parolă pentru tot. Doar un hash al ei se păstrează în baza de date.
-- **Acces de afară:** nu expune aplicația direct pe internet. Pentru acces din afară folosește o rețea privată, de exemplu Tailscale sau WireGuard.
-- **Radioul WiFi:** conexiunea companion nu are parolă. Ține radioul doar în rețeaua de acasă.
+Radiourile, boții, acasă, adminii și limba se setează **în aplicație**. Doar serverul web se setează din afară:
 
-## Setări avansate
+| Variabilă de mediu | Cheie în `config.json` | Implicit | Ce face |
+|---|---|---|---|
+| `MESHBOT_HOST` | `web_host` | `127.0.0.1` (Docker și serviciul Linux: `0.0.0.0`) | adresa pe care ascultă pagina; `0.0.0.0` = toată rețeaua de acasă |
+| `MESHBOT_PORT` | `web_port` | `8080` | portul paginii |
+| `MESHBOT_DATA` | | `data/` în proiect | folderul bazei de date |
+| `MESHBOT_CONFIG` | | `config.json` în proiect | calea fișierului opțional de configurare |
 
-Variabile de mediu: `MESHBOT_HOST` (implicit `127.0.0.1`, iar în Docker `0.0.0.0`), `MESHBOT_PORT` (implicit 8080) și `MESHBOT_DATA` (folderul bazei de date).
+`config.json` e opțional: copiază `config.example.json` și schimbă ce îți trebuie.
+
+## Actualizare, backup, dezinstalare
+
+**Actualizare**
+- Windows / din sursă: înlocuiește fișierele cu versiunea nouă (sau `git pull`), apoi pornește din nou.
+- Serviciul Linux: `cd meshbot && git pull && sudo sh scripts/install-linux.sh` (datele rămân).
+- Docker: `git pull && docker compose up -d --build`.
+
+**Backup:** totul e într-un singur fișier, `meshbot.db`, în folderul de date (`data/`, `/var/lib/meshbot` sau `./data`). Oprește MeshBot și copiază-l.
+**Ai uitat parola?** Oprește MeshBot, fă backup la `meshbot.db`, apoi șterge rândul `password` din tabelul `kv` (de exemplu cu `sqlite3 meshbot.db "DELETE FROM kv WHERE key='password'"`), pornește din nou și alege una nouă.
+
+**Dezinstalare (serviciul Linux)**
+```
+sudo systemctl disable --now meshbot
+sudo rm /etc/systemd/system/meshbot.service && sudo systemctl daemon-reload
+sudo rm -r /opt/meshbot            # aplicația
+sudo rm -r /var/lib/meshbot        # datele, doar dacă nu mai ai nevoie de ele
+sudo userdel meshbot
+```
+
+## Probleme frecvente
+
+| Problemă | Ce verifici |
+|---|---|
+| **„Portul e folosit de alt program”** | Închide alte programe care folosesc radioul: aplicația web MeshCore sau flasher-ul, monitoare seriale, alt MeshBot. Pe Linux, utilizatorul trebuie să fie în `dialout` (scriptul face asta). |
+| **„Portul nu există”** | E radioul conectat? Încearcă alt cablu USB, unele sunt doar de încărcare. Apasă butonul de reîmprospătare de lângă lista de porturi. |
+| **Radioul nu răspunde** | Trebuie să aibă firmware **companion** (USB sau WiFi), nu repeater sau room server. Cardputer: pornește-l în *companion*. |
+| **Radioul WiFi nu e găsit** | Verifică IP-ul în router (dă-i unul fix), că PC-ul e în aceeași rețea și portul (de obicei 5000). |
+| **Un membru nu primește niciodată poziție GPS** | Pe dispozitivul lui: are fix GPS, și e permisă locația pentru contactul botului (Settings → Telemetry → Location)? E membru pe hartă? Jurnalul spune „a răspuns, dar nu trimite locația” sau „nu a răspuns”. |
+| **Un membru are un cerc mare punctat** | Poziția e estimată după repetorul prin care e auzit, nu din GPS. |
+| **Botul nu răspunde pe canal** | Mesajul trebuie să înceapă cu `!`; botul trebuie să asculte pe canalul ăla; Localizatorul răspunde doar pe canale private; cel mult un răspuns la 30 de secunde. |
+| **Te-a delogat după ce ai testat altă copie** | Browserul ține login-ul pe adresă, nu pe port: două MeshBot pe aceeași adresă îl împart. Intră din nou. |
+| **Nu deschizi pagina de pe telefon** | Pune `web_host` pe `0.0.0.0` (vezi [Configurare](#configurare)) și permite portul în firewall. |
+
+## Pentru dezvoltatori
+
+```
+meshbot/
+  web.py       aplicația FastAPI: pagini, API REST, WebSocket pentru live, login
+  manager.py   un RadioLink pentru fiecare radio cu boți; repornește doar ce s-a schimbat
+  link.py      conexiunea companion: contacte, DM-uri, canale, adverturi
+  bots.py      cele patru tipuri de boți, setările și limitele lor
+  db.py        SQLite: noduri, membri, poziții, radiouri, boți, jurnal, setări
+  auth.py      hash-ul parolei și cookie-ul de sesiune
+  i18n.py      limba instalării (ro / en)
+  static/      index.html (harta), bot.html (boți și radiouri), setup.html (ghidul)
+scripts/       instalarea ca serviciu pe Linux, pornirea pe Windows
+tools/probe.py verificare rapidă că un radio companion pe USB răspunde
+```
+
+Construit pe [`meshcore`](https://pypi.org/project/meshcore/) (Python), FastAPI, SQLite și Leaflet. Contribuțiile sunt binevenite.
 
 ## Licență
 

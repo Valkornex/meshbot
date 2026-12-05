@@ -60,7 +60,8 @@ PrivateTmp=true
 WantedBy=multi-user.target
 UNIT
 systemctl daemon-reload
-systemctl enable --now meshbot
+systemctl enable meshbot
+systemctl restart meshbot          # also picks up the new files when the script runs again, for an update
 
 IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 echo

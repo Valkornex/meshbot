@@ -16,7 +16,7 @@ MeshBot is a bot attached to a MeshCore radio that locates only the group's devi
 Positions come over the LoRa radio network, not over the internet. The bot asks each member for its GPS by an encrypted DM, and for devices without GPS it infers an approximate position from the repeater it is heard through. Every position carries its source (GPS, advert, repeater, direct) and its error radius.
 
 ## Operating Context
-- The bot runs next to the radio: today the Cardputer over USB on the owner's PC, later an LXC on Proxmox.
+- The bot runs next to the radio: on USB or WiFi, on a PC, a Raspberry Pi or a home server.
 - The map is served by FastAPI and updated live over WebSocket.
 - The network is MeshCore, Romania (meshcore.com.ro), with a 10% duty cycle, so every location request uses shared airtime.
 
@@ -34,7 +34,7 @@ Positions come over the LoRa radio network, not over the internet. The bot asks 
 - Private access only, with no public exposure.
 
 ## Evidence on Hand
-- Real data: the user's members (the RO-VLK-REPZ repeater, TAG-OHM with GPS) and about 70 repeaters with positions.
+- Real data: a handful of members (a repeater, a handheld with GPS) and about 70 repeaters with positions.
 - There are no member photos or brand assets.
 
 ## Product Principles

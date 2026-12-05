@@ -233,7 +233,7 @@ class RadioLink:
         return ok
 
     # ---- sending -------------------------------------------------------------------------
-    async def send_dm(self, pubkey: str, text: str, who: str = "") -> bool:
+    async def send_dm(self, pubkey: str, text: str, who: str = "", by: "BaseBot | None" = None) -> bool:
         if not self.mc:
             return False
         try:
@@ -243,15 +243,20 @@ class RadioLink:
             await self.note(tr(f"DM către {who or pubkey[:8]} a eșuat: ", f"DM to {who or pubkey[:8]} failed: ") + str(exc))
             return False
         await self.note(f"→ {who or pubkey[:8]}: {text[:140]} [{tr('livrat', 'delivered') if ok else tr('nelivrat', 'not delivered')}]")
+        if ok and by:
+            await self.manager.relay({"kind": "bot", "bot": by.id, "bot_name": by.name, "to": who or pubkey[:8], "text": text[:140]})
         return ok
 
-    async def send_channel(self, idx: int, text: str) -> bool:
+    async def send_channel(self, idx: int, text: str, by: "BaseBot | None" = None) -> bool:
         if not self.mc:
             return False
         res = await self.mc.commands.send_chan_msg(int(idx), text[:140])
         ok = res is not None and res.type != EventType.ERROR
         names = {c["idx"]: c["name"] for c in (self._channels or [])}
         await self.note(f"→ {tr('canal', 'channel')} {names.get(int(idx), idx)}: {text[:140]}{'' if ok else tr(' [eșuat]', ' [failed]')}")
+        if ok and by:
+            await self.manager.relay({"kind": "bot", "bot": by.id, "bot_name": by.name,
+                                      "to": f"#{names.get(int(idx), idx)}", "text": text[:140]})
         return ok
 
     # ---- direct messages -----------------------------------------------------------------
@@ -264,6 +269,8 @@ class RadioLink:
         if sender:
             self.manager.heard(sender["pubkey"])
         await self.note(tr(f"mesaj de la {name}: ", f"message from {name}: ") + text)
+        if text:
+            await self.manager.relay({"kind": "dm", "device": self.device["id"], "name": name, "text": text})
         if not sender or not text:
             return
         trusted = self.manager.is_trusted(sender["pubkey"])
@@ -279,7 +286,7 @@ class RadioLink:
                 log.warning("%s on_dm: %s", b.name, exc)
                 reply = None
             if reply:
-                await self.send_dm(sender["pubkey"], reply, name)
+                await self.send_dm(sender["pubkey"], reply, name, by=b)
                 return
         if trusted:                                      # strangers get no answer: no airtime spent on them
             words = sorted({w for b in self.bots for w in b.commands()})
@@ -293,12 +300,16 @@ class RadioLink:
         idx, raw = p.get("channel_idx"), (p.get("text") or "").strip()
         m = re.match(r"^(.{1,32}?):\s*(.*)$", raw, re.S)
         sender, text = (m.group(1), m.group(2).strip()) if m else ("?", raw)
-        if not text.startswith("!") or len(text) < 2:
+        if not text:
             return
         if self._channels is None:
             await self.channels()
         chan = self.channel(idx)
         if not chan:
+            return
+        await self.manager.relay({"kind": "channel", "device": self.device["id"], "idx": idx,
+                                  "channel": chan["name"], "name": sender, "text": text})
+        if not text.startswith("!") or len(text) < 2:
             return
         listeners = [b for b in self.bots if idx in (b.settings.get("channels") or [])]
         if not listeners:
@@ -318,7 +329,7 @@ class RadioLink:
                 reply = None
             if reply:
                 self._chan_last[idx] = time.time()
-                await self.send_channel(idx, reply)
+                await self.send_channel(idx, reply, by=b)
                 return
 
     # ---- helpers -------------------------------------------------------------------------

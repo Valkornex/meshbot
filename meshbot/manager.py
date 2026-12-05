@@ -11,6 +11,7 @@ from .config import Config
 from .db import Store
 from .i18n import tr
 from .link import RadioLink
+from .relay import Relay
 
 log = logging.getLogger("meshbot")
 Broadcast = Callable[[dict], Awaitable[None]]
@@ -23,6 +24,8 @@ class Manager:
         self.broadcast = broadcast
         self.links: dict[int, RadioLink] = {}
         self._sig: dict[int, str] = {}
+        self.free: dict[int, Relay] = {}               # relays on no radio: they need no link to run
+        self._fsig: dict[int, str] = {}
         self._heard: dict[str, float] = {}
 
     # ---- first run: turn the old config.json settings into a radio and a Localizator -----------
@@ -48,7 +51,18 @@ class Manager:
     async def sync(self) -> None:
         """Starts, restarts or stops links so they match the radios and bots in the database."""
         devices = {d["id"]: d for d in self.store.devices()}
-        bots = [b for b in self.store.bots() if b["enabled"] and b["device_id"] in devices and b["type"] in TYPES]
+        rows = [b for b in self.store.bots() if b["enabled"] and b["type"] in TYPES]
+        bots = [b for b in rows if b["device_id"] in devices]
+        free = {b["id"]: b for b in rows if b["type"] == "relay" and b["device_id"] not in devices}
+        for bid in list(self.free):
+            if self._fsig.get(bid) != json.dumps(free.get(bid), sort_keys=True, default=str):
+                self.free.pop(bid).stop()
+                self._fsig.pop(bid, None)
+        for bid, row in free.items():
+            if bid not in self.free:
+                r = Relay({**row, "device_id": None}, None, self)
+                self.free[bid], self._fsig[bid] = r, json.dumps(row, sort_keys=True, default=str)
+                r.start()
         wanted: dict[int, str] = {}
         for did, d in devices.items():
             mine = [b for b in bots if b["device_id"] == did]
@@ -72,9 +86,12 @@ class Manager:
         for link in list(self.links.values()):
             await link.stop()
         self.links.clear()
+        for r in self.free.values():
+            r.stop()
+        self.free.clear()
 
     def running_bots(self):
-        return [b for link in self.links.values() for b in link.bots]
+        return [b for link in self.links.values() for b in link.bots] + list(self.free.values())
 
     def link_status(self, did: int) -> dict:
         link = self.links.get(did)
@@ -132,6 +149,15 @@ class Manager:
         return " | ".join(parts)[:140] or tr("niciun membru", "no members")
 
     # ---- events --------------------------------------------------------------------------
+    async def relay(self, event: dict) -> None:
+        """Hands what happened on the mesh to every relay; each one keeps what its owner picked."""
+        for b in self.running_bots():
+            if isinstance(b, Relay):
+                try:
+                    b.push(event)
+                except Exception as exc:
+                    log.warning("%s: %s", b.name, exc)
+
     async def note(self, text: str) -> None:
         log.info(text)
         row = self.store.log(text)

@@ -176,9 +176,9 @@ class BaseBot:
                                     f"limit of {MAX_SENDS_PER_HOUR} messages/hour reached, not sending"))
                 return
             node = self.store.node(key) or {}
-            await self.link.send_dm(key, text, node.get("name") or key[:8])
+            await self.link.send_dm(key, text, node.get("name") or key[:8], by=self)
         if channel is not None and self._allow():
-            await self.link.send_channel(channel, text)
+            await self.link.send_channel(channel, text, by=self)
 
     def values(self) -> dict[str, Any]:
         now = datetime.now()
@@ -264,6 +264,8 @@ class Locator(BaseBot):
                 if gps:
                     pos = self.store.add_position(pubkey, gps[0], gps[1], "gps", ACCURACY["gps"])
                     await self.manager.note(f"{label}: GPS {gps[0]:.5f}, {gps[1]:.5f}")
+                    await self.manager.relay({"kind": "position", "pubkey": pubkey, "label": label,
+                                              "lat": gps[0], "lon": gps[1], "device": self.link.device["id"]})
                 else:
                     await self.manager.note(label + tr(": a răspuns, dar nu trimite locația botului",
                                                        ": answered, but does not share its location with the bot"))

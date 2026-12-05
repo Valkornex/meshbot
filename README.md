@@ -29,6 +29,7 @@ No cloud and no account: positions stay on your computer.
 - [Everyday use](#everyday-use)
 - [Bots](#bots)
 - [Channels](#channels)
+- [Telegram and Signal](#telegram-and-signal)
 - [Commands and placeholders](#commands-and-placeholders)
 - [Privacy and safety](#privacy-and-safety)
 - [Be kind to the mesh](#be-kind-to-the-mesh)
@@ -76,7 +77,7 @@ Nothing is shared with other users of the app.
 ## What it can do
 
 - **Live private map** of your group: GPS position, accuracy circle, age of the fix, trail for 6 h / 24 h / 7 days, nearby repeaters, 5 base maps.
-- **Four kinds of bots**, several on the same radio: Locator, Assistant (your own commands), Sentinel (area and silence alerts), Scheduled message.
+- **Five kinds of bots**, several on the same radio: Locator, Assistant (your own commands), Sentinel (area and silence alerts), Scheduled message, and a Telegram / Signal relay that copies what you pick to a chat on your phone.
 - **Several radios**: each bot runs on the radio you choose, USB or WiFi.
 - **Channels**: lists the radio's channels, adds private or `#` channels, lets bots answer `!commands` on a channel.
 - **Phone guide**: an "Advertise now" button and the steps for adding the bot on a phone.
@@ -201,6 +202,7 @@ Several bots can share one radio; a DM is answered by the first bot that knows t
 | **Assistant** | Your own commands: when it gets a command such as `!info`, it answers with your text, which can include placeholders. | Who it answers (group / anyone), pause per sender, up to 20 commands of 140 characters, channels. |
 | **Sentinel** | Warns you when a member **enters or leaves an area**, or has **not been heard** for a while. | Which members, silence after N minutes (from 15), area on the map with radius, enter / exit / both, messages, where to send (channel and/or DMs). |
 | **Scheduled message** | Sends a message at a set time, on chosen days. | Time, days, text, where to send. |
+| **Telegram / Signal relay** | Copies what you pick from the mesh to a Telegram or Signal chat. One way only: nothing from the chat goes on the air. | Telegram or Signal, which radio it listens to, what it sends: DMs, channels, new GPS positions, messages of the bots you pick. See [Telegram and Signal](#telegram-and-signal). |
 
 ## Channels
 
@@ -221,6 +223,51 @@ From there you can:
 - The **Locator** answers only on **private** channels, so positions never reach open channels.
 - The **Assistant** set to "Group only" answers only on private channels; on open channels `{where}` never shows positions.
 - Anyone can write on an open channel under any name, so the sender of a channel message is never trusted.
+
+## Telegram and Signal
+
+The **Telegram / Signal relay** bot copies what happens on the mesh to a chat, so you see it on your phone even far from the radio.
+It works **one way only**: it sends to the chat, and nothing written in the chat reaches the radio.
+
+**What it can send** (you pick each one in the editor):
+- **DMs** the radio receives, commands included: `DM from Ana: !ping`;
+- **messages on the channels** you tick: `[Group] Ana: hi all`;
+- **new GPS positions** of the members, with a map link;
+- **what the bots you pick send**: replies, Sentinel alerts, scheduled messages, once they went on the air: `[Locator] → Ana: pong · direct`.
+
+**Which radio.** Choose a radio to get its DMs and channels, or *All radios* for the DMs and GPS positions of every radio (channels then can't be picked,
+since each radio has its own). The relay itself needs no radio.
+
+At most 60 chat messages an hour per relay; past that, the rest is skipped and the log says so. **Send a test message** checks the settings before you save them.
+
+### Telegram
+
+1. In Telegram, open **@BotFather**, send `/newbot`, pick a name and a username. It replies with a **token** like `123456789:AA…`. Keep it secret.
+2. Send your new bot a message (any text). For a group: add the bot to the group and write something there.
+3. In MeshBot, create a **Telegram / Signal relay**, choose *Telegram*, paste the token, press **Find chat ID** and pick your chat. Press **Send a test message**.
+
+The bot **doesn't answer** what you write to it: the relay only sends. Your messages are what lets MeshBot find the chat ID.
+If **Find chat ID** shows nothing, write to the bot again (Telegram keeps new messages for about 24 hours); in a group, send `/start@yourbotname`.
+To find the ID by hand, open `https://api.telegram.org/bot<TOKEN>/getUpdates` and look for `"chat":{"id":…}` (group IDs start with `-`).
+
+Messages to and from Telegram bots are **not end-to-end encrypted**: Telegram's servers can read them.
+
+### Signal
+
+Signal has no official bots. MeshBot sends through [signal-cli-rest-api](https://github.com/bbernhard/signal-cli-rest-api), which you run yourself with a
+phone number registered to it (a second number is best; linking it as a secondary device of your own account also works).
+
+```
+docker run -d --name signal-api --restart unless-stopped -p 8081:8080 \
+  -v $HOME/signal-cli:/home/.local/share/signal-cli -e MODE=normal bbernhard/signal-cli-rest-api
+```
+
+Register or link the number as its documentation explains, then in MeshBot choose *Signal* and fill in:
+- the **address**, for example `http://localhost:8081` (or the address of the computer that runs it);
+- the **sending number**, with the country code: `+40700000000`;
+- the **recipients**: numbers with the country code or group IDs (`group.…`), separated by commas.
+
+Keep signal-cli-rest-api on your own network: it has no password.
 
 ## Commands and placeholders
 
@@ -251,7 +298,8 @@ From there you can:
 
 ## Privacy and safety
 
-- **Positions stay with you.** They are asked for and sent with encrypted direct messages and kept in a local SQLite database. Nothing goes to the internet.
+- **Positions stay with you.** They are asked for and sent with encrypted direct messages and kept in a local SQLite database. Nothing goes to the internet, unless you set up a [Telegram / Signal relay](#telegram-and-signal): then only what you picked for it leaves, to that chat.
+- **Relay tokens.** The Telegram token and the Signal settings are kept in the local database, like the rest; anyone who can open the Bots page can see them.
 - **Password.** Every page and every API call needs it. Only a salted hash (PBKDF2) is stored; sessions last 30 days.
 - **What goes on the air:** position requests to members, bot replies and alerts, adverts when you press the button, and channel messages. Nothing else.
 - **Don't expose MeshBot to the internet.** For remote access use a private network such as [Tailscale](https://tailscale.com) or WireGuard.
@@ -312,6 +360,8 @@ sudo userdel meshbot
 | **A member never gets a GPS position** | On that device: does it have a GPS fix, and is location allowed for the bot's contact (Settings → Telemetry → Location)? Is it a map member? The log says "answered, but does not share its location" or "did not answer". |
 | **A member shows a big dotted circle** | That position is estimated from the repeater it is heard through, not GPS. |
 | **The bot doesn't answer on a channel** | The message must start with `!`, for example `!ping`; the bot must listen on that channel; the Locator answers only on private channels; at most one reply in 30 seconds. |
+| **Relay: "HTTP 401: Unauthorized"** | The Telegram token is wrong or belongs to another bot. In @BotFather: `/mybots` → your bot → **API Token**. |
+| **Relay: the test message doesn't arrive** | Telegram: the chat ID must be the one picked with **Find chat ID**. Signal: is signal-cli-rest-api running, is the number registered, is the address reachable from MeshBot? The log shows the reason. |
 | **Logged out after testing another copy** | Browsers keep the login per address, not per port: two MeshBots on the same address share it. Log in again. |
 | **Can't open the page from the phone** | Set `web_host` to `0.0.0.0` (see [Configuration](#configuration)) and allow the port through the firewall. |
 
@@ -322,7 +372,8 @@ meshbot/
   web.py       FastAPI app: pages, REST API, WebSocket for live updates, login
   manager.py   one RadioLink per radio that has bots; restarts only what changed
   link.py      the companion connection: contacts, DMs, channels, adverts
-  bots.py      the four bot types, their settings and limits
+  bots.py      the bot types, their settings and limits
+  relay.py     the Telegram / Signal relay: what it forwards and how it sends
   db.py        SQLite: nodes, members, positions, devices, bots, log, settings
   auth.py      password hash and session cookie
   i18n.py      the install's language (ro / en)

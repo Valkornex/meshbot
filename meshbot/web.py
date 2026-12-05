@@ -22,6 +22,7 @@ from . import __version__
 from .db import Store
 from .i18n import LANGS, lang, set_lang, tr
 from .manager import Manager
+from . import relay as relay_mod
 
 STATIC = Path(__file__).parent / "static"
 log = logging.getLogger("meshbot")
@@ -262,7 +263,7 @@ async def overview():
     for b in store.bots():
         rb = running.get(b["id"])
         bots.append({**b, "label": TYPES[b["type"]].label() if b["type"] in TYPES else b["type"],
-                     "running": bool(rb and rb.link.connected)})
+                     "running": bool(rb and (rb.link is None or rb.link.connected))})
     admins = [{"pubkey": k, "name": (store.node(k) or {}).get("name")} for k in manager.admins()]
     types = [{"type": t, "label": c.label(), "blurb": c.blurb(), "defaults": c.defaults()} for t, c in TYPES.items()]
     return {"lang": lang(), "types": types, "devices": devices, "bots": bots, "admins": admins, "serial_ports": _serial_ports(),
@@ -463,6 +464,11 @@ async def preview(p: Preview):
                 out.append({"when": tr("intrare", "enter"), "text": render(s["msg_enter"], v)[:140]})
             if s["zone_when"] in ("iesire", "ambele"):
                 out.append({"when": tr("ieșire", "exit"), "text": render(s["msg_exit"], v)[:140]})
+    elif p.type == "relay":
+        names = {}
+        for link in manager.links.values():
+            names.update({c["idx"]: c["name"] for c in (link._channels or [])})
+        out = relay_mod.preview(s, store.bots(), names, sample, vals["unde"])
     elif p.type == "schedule":
         out = [{"when": s["time"], "text": render(s["text"], vals)[:140]}]
         nxt = None
@@ -477,6 +483,37 @@ async def preview(p: Preview):
         when = tr("{d} {n:%d.%m}, ora {n:%H:%M}", "{d} {n:%d.%m}, at {n:%H:%M}")
         return {"messages": out, "next": when.format(d=days[nxt.weekday()], n=nxt) if nxt else None}
     return {"messages": out}
+
+
+class RelayTest(BaseModel):
+    settings: dict = {}
+
+
+@app.post("/api/admin/relay/test", **admin)
+async def relay_test(body: RelayTest):
+    """Sends one message to the chat with the settings on the page, saved or not. Nothing goes on the air."""
+    s = relay_mod.Relay.clean(body.settings)
+    err = await asyncio.to_thread(relay_mod.deliver, s, tr("MeshBot: test reușit, releul funcționează.",
+                                                           "MeshBot: test passed, the relay works."))
+    if err:
+        raise HTTPException(502, err)
+    return {"ok": True}
+
+
+class TokenIn(BaseModel):
+    token: str
+
+
+@app.post("/api/admin/relay/chats", **admin)
+async def relay_chats(body: TokenIn):
+    """The chats that wrote to the Telegram bot lately, so the chat ID can be picked instead of looked up."""
+    token = body.token.strip()
+    if not relay_mod.TG_TOKEN.fullmatch(token):
+        raise HTTPException(400, tr("tokenul arată ca 123456789:ABC…, de la @BotFather", "the token looks like 123456789:ABC…, from @BotFather"))
+    try:
+        return {"chats": await asyncio.to_thread(relay_mod.telegram_chats, token)}
+    except Exception as exc:
+        raise HTTPException(502, relay_mod._error(exc))
 
 
 class Admins(BaseModel):

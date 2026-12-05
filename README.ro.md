@@ -29,6 +29,7 @@ Fără cloud și fără cont: pozițiile rămân pe calculatorul tău.
 - [Folosire zilnică](#folosire-zilnică)
 - [Boții](#boții)
 - [Canale](#canale)
+- [Telegram și Signal](#telegram-și-signal)
 - [Comenzi și variabile](#comenzi-și-variabile)
 - [Confidențialitate și siguranță](#confidențialitate-și-siguranță)
 - [Fii cuminte cu rețeaua](#fii-cuminte-cu-rețeaua)
@@ -76,7 +77,7 @@ Nimic nu se împarte cu alți utilizatori ai aplicației.
 ## Ce poate face
 
 - **Hartă privată, live,** a grupului: poziția GPS, cercul de precizie, vechimea poziției, traseul pe 6 h / 24 h / 7 zile, repetoarele din zonă, 5 hărți de bază.
-- **Patru feluri de boți**, mai mulți pe același radio: Localizator, Asistent (comenzile tale), Santinelă (alerte de zonă și de tăcere), Mesaj programat.
+- **Cinci feluri de boți**, mai mulți pe același radio: Localizator, Asistent (comenzile tale), Santinelă (alerte de zonă și de tăcere), Mesaj programat și un releu Telegram / Signal care copiază ce alegi într-un chat de pe telefon.
 - **Mai multe radiouri**: fiecare bot rulează pe radioul ales, USB sau WiFi.
 - **Canale**: vezi canalele radioului, adaugi canale private sau `#`, iar boții pot răspunde la `!comenzi` pe canal.
 - **Ghid pentru telefon**: butonul „Anunță-te acum” și pașii pentru a adăuga botul pe telefon.
@@ -201,6 +202,7 @@ Mai mulți boți pot împărți un radio; la un DM răspunde primul bot care șt
 | **Asistent** | Comenzile tale: când primește o comandă, de exemplu `!info`, răspunde cu textul tău, care poate conține variabile. | Cui răspunde (grup / oricui), pauză per expeditor, până la 20 de comenzi a câte 140 de caractere, canale. |
 | **Santinelă** | Te anunță când un membru **intră sau iese dintr-o zonă**, ori **nu mai e auzit** de ceva vreme. | Ce membri, tăcere după N minute (de la 15), zona pe hartă cu rază, intrare / ieșire / amândouă, mesajele, unde trimite (canal și/sau DM-uri). |
 | **Mesaj programat** | Trimite un mesaj la o oră fixă, în zilele alese. | Ora, zilele, textul, unde trimite. |
+| **Releu Telegram / Signal** | Copiază ce alegi din rețeaua mesh într-un chat Telegram sau Signal. Într-un singur sens: nimic din chat nu pleacă pe radio. | Telegram sau Signal, ce radio ascultă, ce trimite: DM-uri, canale, poziții GPS noi, mesajele boților aleși. Vezi [Telegram și Signal](#telegram-și-signal). |
 
 ## Canale
 
@@ -221,6 +223,51 @@ De acolo poți:
 - **Localizatorul** răspunde doar pe canale **private**, ca pozițiile să nu ajungă niciodată pe canale deschise.
 - **Asistentul** setat „Doar grupului” răspunde doar pe canale private; pe canalele deschise `{unde}` nu arată niciodată pozițiile.
 - Pe un canal deschis oricine poate scrie sub orice nume, așa că expeditorul unui mesaj de pe canal nu e niciodată considerat de încredere.
+
+## Telegram și Signal
+
+Botul **Releu Telegram / Signal** copiază ce se întâmplă în rețeaua mesh într-un chat, ca să vezi pe telefon chiar și departe de radio.
+Merge **într-un singur sens**: trimite în chat, iar nimic din ce scrii în chat nu ajunge pe radio.
+
+**Ce poate trimite** (alegi fiecare în editor):
+- **DM-urile** primite de radio, inclusiv comenzile: `DM de la Ana: !ping`;
+- **mesajele de pe canalele** bifate: `[Grup] Ana: salut tuturor`;
+- **pozițiile GPS noi** ale membrilor, cu un link spre hartă;
+- **ce trimit boții aleși**: răspunsuri, alertele Santinelei, mesaje programate, după ce au plecat pe radio: `[Localizator] → Ana: pong · direct`.
+
+**Ce radio.** Alegi un radio ca să-i primești DM-urile și canalele, sau *Toate radiourile* pentru DM-urile și pozițiile GPS de pe toate (canalele nu se mai pot
+alege atunci, fiindcă fiecare radio le are pe ale lui). Releul în sine nu are nevoie de radio.
+
+Cel mult 60 de mesaje pe oră în chat, per releu; peste atât restul se sare, iar jurnalul spune asta. **Trimite un mesaj de test** verifică setările înainte să le salvezi.
+
+### Telegram
+
+1. În Telegram, deschide **@BotFather**, trimite `/newbot`, alege un nume și un username. Îți răspunde cu un **token** de forma `123456789:AA…`. Păstrează-l secret.
+2. Trimite-i noului bot un mesaj (orice text). Pentru un grup: adaugă botul în grup și scrie ceva acolo.
+3. În MeshBot, creează un **Releu Telegram / Signal**, alege *Telegram*, lipește tokenul, apasă **Găsește chat ID** și alege chat-ul. Apasă **Trimite un mesaj de test**.
+
+Botul **nu răspunde** la ce îi scrii: releul doar trimite. Mesajele tale sunt cele din care MeshBot află chat ID-ul.
+Dacă **Găsește chat ID** nu arată nimic, scrie-i din nou botului (Telegram păstrează mesajele noi cam 24 de ore); într-un grup, trimite `/start@numelebotului`.
+Ca să afli ID-ul de mână, deschide `https://api.telegram.org/bot<TOKEN>/getUpdates` și caută `"chat":{"id":…}` (ID-urile de grup încep cu `-`).
+
+Mesajele boților Telegram **nu sunt criptate cap-la-cap**: serverele Telegram le pot citi.
+
+### Signal
+
+Signal nu are boți oficiali. MeshBot trimite prin [signal-cli-rest-api](https://github.com/bbernhard/signal-cli-rest-api), pe care îl rulezi tu, cu un număr
+de telefon înregistrat în el (ideal un al doilea număr; merge și legat ca dispozitiv secundar al contului tău).
+
+```
+docker run -d --name signal-api --restart unless-stopped -p 8081:8080 \
+  -v $HOME/signal-cli:/home/.local/share/signal-cli -e MODE=normal bbernhard/signal-cli-rest-api
+```
+
+Înregistrează sau leagă numărul cum scrie în documentația lui, apoi în MeshBot alege *Signal* și completează:
+- **adresa**, de exemplu `http://localhost:8081` (sau adresa calculatorului pe care rulează);
+- **numărul care trimite**, cu prefixul țării: `+40700000000`;
+- **destinatarii**: numere cu prefixul țării sau ID-uri de grup (`group.…`), separate prin virgulă.
+
+Ține signal-cli-rest-api în rețeaua ta: nu are parolă.
 
 ## Comenzi și variabile
 
@@ -251,7 +298,8 @@ pe canal, `!` e obligatoriu. Merg în ambele limbi.
 
 ## Confidențialitate și siguranță
 
-- **Pozițiile rămân la tine.** Se cer și se trimit prin mesaje directe criptate și se păstrează într-o bază de date SQLite locală. Nimic nu pleacă pe internet.
+- **Pozițiile rămân la tine.** Se cer și se trimit prin mesaje directe criptate și se păstrează într-o bază de date SQLite locală. Nimic nu pleacă pe internet, decât dacă pornești un [releu Telegram / Signal](#telegram-și-signal): atunci pleacă doar ce ai ales pentru el, în acel chat.
+- **Tokenurile releului.** Tokenul Telegram și setările Signal stau în baza de date locală, ca restul; oricine poate deschide pagina Boți le poate vedea.
 - **Parola.** Orice pagină și orice apel API o cer. Se păstrează doar un hash cu sare (PBKDF2); sesiunea ține 30 de zile.
 - **Ce pleacă pe radio:** cererile de poziție către membri, răspunsurile și alertele boților, advertul când apeși butonul și mesajele pe canale. Altceva nimic.
 - **Nu expune MeshBot pe internet.** Pentru acces din afară folosește o rețea privată, de exemplu [Tailscale](https://tailscale.com) sau WireGuard.
@@ -314,6 +362,8 @@ sudo userdel meshbot
 | **Botul nu răspunde pe canal** | Mesajul trebuie să înceapă cu `!`, de exemplu `!ping`; botul trebuie să asculte pe canalul ăla; Localizatorul răspunde doar pe canale private; cel mult un răspuns la 30 de secunde. |
 | **Te-a delogat după ce ai testat altă copie** | Browserul ține login-ul pe adresă, nu pe port: două MeshBot pe aceeași adresă îl împart. Intră din nou. |
 | **Nu deschizi pagina de pe telefon** | Pune `web_host` pe `0.0.0.0` (vezi [Configurare](#configurare)) și permite portul în firewall. |
+| **Releu: „HTTP 401: Unauthorized”** | Tokenul Telegram e greșit sau e al altui bot. În @BotFather: `/mybots` → botul tău → **API Token**. |
+| **Releu: mesajul de test nu ajunge** | Telegram: chat ID-ul trebuie să fie cel ales cu **Găsește chat ID**. Signal: rulează signal-cli-rest-api, e numărul înregistrat, se ajunge la adresă din MeshBot? Jurnalul arată motivul. |
 
 ## Pentru dezvoltatori
 
@@ -322,7 +372,8 @@ meshbot/
   web.py       aplicația FastAPI: pagini, API REST, WebSocket pentru live, login
   manager.py   un RadioLink pentru fiecare radio cu boți; repornește doar ce s-a schimbat
   link.py      conexiunea companion: contacte, DM-uri, canale, adverturi
-  bots.py      cele patru tipuri de boți, setările și limitele lor
+  bots.py      tipurile de boți, setările și limitele lor
+  relay.py     releul Telegram / Signal: ce trimite mai departe și cum
   db.py        SQLite: noduri, membri, poziții, radiouri, boți, jurnal, setări
   auth.py      hash-ul parolei și cookie-ul de sesiune
   i18n.py      limba instalării (ro / en)

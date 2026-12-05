@@ -256,6 +256,7 @@
   <symbol id="t-assistant" viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5Z"/><path d="M8.5 9.5h7M8.5 12.5h4"/></symbol>
   <symbol id="t-sentinel" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.3 2.9 8 7 9.5 4.1-1.5 7-5.2 7-9.5V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
   <symbol id="t-schedule" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2.5h6"/></symbol>
+  <symbol id="t-relay" viewBox="0 0 24 24"><path d="M21 3 3 10.5l7 2.5 2.5 7L21 3Z"/><path d="m10 13 4.5-4.5"/></symbol>
   <symbol id="d-serial" viewBox="0 0 24 24"><path d="M9 3h6v5H9z"/><path d="M7 8h10v5a5 5 0 0 1-10 0V8Z"/><path d="M12 18v3"/></symbol>
   <symbol id="d-tcp" viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.5a9.5 9.5 0 0 1 13 0"/><path d="M8.7 16a5 5 0 0 1 6.6 0"/><circle cx="12" cy="19.2" r="1.2"/></symbol>
   <symbol id="a-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5M14 9l2 2"/></symbol>
@@ -328,7 +329,7 @@ if (EN) { document.title = "MeshBot · bots";
   }); }
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const clone = o => JSON.parse(JSON.stringify(o));
-const TYPES_ORDER = ["locator", "assistant", "sentinel", "schedule"];
+const TYPES_ORDER = ["locator", "assistant", "sentinel", "schedule", "relay"];
 const NODE_TYPES = { 1: "companion", 2: T("repetor", "repeater"), 3: "room server", 4: T("senzor", "sensor") };
 const DAYS = T("L Ma Mi J V S D", "Mo Tu We Th Fr Sa Su").split(" ");
 const DAY_NAMES = T("luni marți miercuri joi vineri sâmbătă duminică", "Monday Tuesday Wednesday Thursday Friday Saturday Sunday").split(" ");
@@ -439,11 +440,11 @@ function drawSide() {
   $("botsSub").textContent = ov.bots.length ? `${ov.bots.length} · ${active} ${T("rulează", "running")}` : "";
   $("botList").innerHTML = ov.bots.map(b => {
     const dev = ov.devices.find(d => d.id === b.device_id);
-    const st = !b.enabled ? ["", T("oprit", "off")] : !dev ? ["bad", T("fără radio", "no radio")] : b.running ? ["on", T("rulează", "running")] :
+    const st = !b.enabled ? ["", T("oprit", "off")] : b.running ? ["on", T("rulează", "running")] : !dev ? ["bad", T("fără radio", "no radio")] :
                dev.status.connected ? ["", T("pornește", "starting")] : ["bad", T("radio deconectat", "radio disconnected")];
     return `<button class="row" data-bot="${b.id}" aria-current="${edit?.kind === "bot" && edit.draft.id === b.id}">
       <span class="glyph ${b.enabled ? "" : "off"}"><svg class="i"><use href="#t-${esc(b.type)}"/></svg></span>
-      <span style="min-width:0"><span class="r-name">${esc(b.name)}</span><span class="r-meta">${esc(b.label)} · ${esc(dev ? dev.name : T("niciun radio", "no radio"))}</span></span>
+      <span style="min-width:0"><span class="r-name">${esc(b.name)}</span><span class="r-meta">${esc(b.label)} · ${esc(dev ? dev.name : b.type === "relay" ? T("toate radiourile", "all radios") : T("niciun radio", "no radio"))}</span></span>
       <span class="state"><i class="dot ${st[0]}"></i>${st[1]}</span></button>`;
   }).join("") || `<p class="hint" style="margin:0 10px 8px">${T("Niciun bot încă.", "No bots yet.")}</p>`;
 
@@ -567,6 +568,7 @@ async function loadChannels(did) {
 }
 
 async function openBot(b) {
+  tgChats = null;
   edit = { kind: "bot", draft: clone(b), orig: JSON.stringify(b) };
   await loadChannels(b.device_id);
   renderBot();
@@ -585,18 +587,19 @@ function renderBot() {
 }
 function renderBotBody() {
   const d = edit.draft, s = d.settings;
-  const devOpts = `<option value="">${T("Niciun radio (botul stă oprit)", "No radio (the bot stays off)")}</option>` + ov.devices.map(x =>
+  const relay = d.type === "relay";
+  const devOpts = `<option value="">${relay ? T("Toate radiourile (DM-uri și GPS, fără canale)", "All radios (DMs and GPS, no channels)") : T("Niciun radio (botul stă oprit)", "No radio (the bot stays off)")}</option>` + ov.devices.map(x =>
     `<option value="${x.id}" ${x.id === d.device_id ? "selected" : ""}>${esc(x.name)} · ${x.transport === "tcp" ? "WiFi" : "USB"}</option>`).join("");
   const mates = ov.bots.filter(b => b.device_id === d.device_id && b.id !== d.id && b.enabled && d.device_id != null);
   let html = `<div class="group">
     ${field(T("Nume", "Name"), input("name", d.name, 'maxlength="24"'))}
-    <label class="f"><span>${T("Rulează pe radioul", "Runs on radio")}</span><select class="field" id="devSel">${devOpts}</select></label>
-    ${mates.length ? `<p class="hint">${T("Pe același radio mai rulează: ", "Also on this radio: ")}${mates.map(m => esc(m.name)).join(", ")}. ${T("Își împart conexiunea; la un DM răspunde botul care știe comanda.", "They share the connection; a DM is answered by the bot that knows the command.")}</p>` : ""}
-    ${!ov.devices.length ? `<p class="hint warn">${T("Nu ai niciun radio. Adaugă unul din lista din stânga.", "You have no radio. Add one from the list on the left.")}</p>` : ""}
+    <label class="f"><span>${relay ? T("Ascultă radioul", "Listens to radio") : T("Rulează pe radioul", "Runs on radio")}</span><select class="field" id="devSel">${devOpts}</select></label>
+    ${relay ? "" : mates.length ? `<p class="hint">${T("Pe același radio mai rulează: ", "Also on this radio: ")}${mates.map(m => esc(m.name)).join(", ")}. ${T("Își împart conexiunea; la un DM răspunde botul care știe comanda.", "They share the connection; a DM is answered by the bot that knows the command.")}</p>` : ""}
+    ${!ov.devices.length && !relay ? `<p class="hint warn">${T("Nu ai niciun radio. Adaugă unul din lista din stânga.", "You have no radio. Add one from the list on the left.")}</p>` : ""}
     ${toggle("enabled", d.enabled, T("Pornit", "On"), T("Când e oprit, botul nu trimite și nu răspunde nimic.", "When off, the bot sends and answers nothing."))}
   </div>`;
-  html += ({ locator: locatorForm, assistant: assistantForm, sentinel: sentinelForm, schedule: scheduleForm })[d.type](s);
-  html += `<div class="group"><div class="preview"><h4>${T("Ce ar trimite", "What it would send")}</h4><p id="pvSub">${T("Cu datele de acum. Nimic nu pleacă pe radio.", "With today's data. Nothing goes on the air.")}</p><div id="pv"></div></div></div>`;
+  html += ({ locator: locatorForm, assistant: assistantForm, sentinel: sentinelForm, schedule: scheduleForm, relay: relayForm })[d.type](s);
+  html += `<div class="group"><div class="preview"><h4>${relay ? T("Cum arată în chat", "How it looks in the chat") : T("Ce ar trimite", "What it would send")}</h4><p id="pvSub">${relay ? T("Exemple. Fiecare mesaj ales apare așa în chat.", "Examples. Each message you picked shows up like this in the chat.") : T("Cu datele de acum. Nimic nu pleacă pe radio.", "With today's data. Nothing goes on the air.")}</p><div id="pv"></div></div></div>`;
   $("edBody").innerHTML = html;
   wireInputs(k => { if (k === "name") $("editor").querySelector("h3").textContent = edit.draft.name || "—";
                     drawMarks(); schedulePreview(); });
@@ -700,6 +703,47 @@ function scheduleForm(s) {
   ${targetsForm(s)}`;
 }
 
+/* --- Releu Telegram / Signal --- */
+let tgChats = null;
+function relayForm(s) {
+  const tg = s.service === "telegram";
+  const others = ov.bots.filter(b => b.type !== "relay" && b.id !== edit.draft.id);
+  const fch = s.fwd_channels || [];
+  return `<div class="group"><h4>${T("Unde trimite", "Where it sends")}</h4>
+    ${segOf("settings.service", s.service, [["telegram", "Telegram"], ["signal", "Signal"]]).replace(/data-seg=/g, "data-rerender data-seg=")}
+    ${tg ? `
+    ${field(T("Tokenul botului Telegram", "Telegram bot token"), input("settings.tg_token", s.tg_token, 'type="password" autocomplete="off" spellcheck="false" placeholder="123456789:AA…"'),
+        T("Îl primești de la <b>@BotFather</b> în Telegram, cu <b>/newbot</b>. Păstrează-l secret: cine îl are poate scrie în numele botului.", "You get it from <b>@BotFather</b> in Telegram, with <b>/newbot</b>. Keep it secret: whoever has it can post as the bot."))}
+    <div class="loc">${field("Chat ID", input("settings.tg_chat", s.tg_chat, 'spellcheck="false" placeholder="123456789 / -100…"'))}
+      <button class="btn" type="button" id="findChat">${T("Găsește chat ID", "Find chat ID")}</button></div>
+    <p class="hint">${T("Scrie-i întâi botului un mesaj (sau adaugă-l în grup și scrie acolo), apoi apasă „Găsește chat ID”.", "First send the bot a message (or add it to a group and write there), then press “Find chat ID”.")}</p>
+    ${tgChats ? `<div class="chips">${tgChats.map(c => `<button type="button" class="chip" data-setchat="${esc(c.id)}" aria-pressed="${c.id === s.tg_chat}">${esc(c.title || c.id)}<span class="kind open">${esc(c.type === "private" ? T("privat", "private") : c.type)}</span></button>`).join("")
+      || `<span class="hint">${T("Niciun mesaj nou către bot. Scrie-i ceva și încearcă din nou.", "No new message to the bot. Write it something and try again.")}</span>`}</div>` : ""}` : `
+    ${field(T("Adresa signal-cli-rest-api", "signal-cli-rest-api address"), input("settings.sig_url", s.sig_url, 'spellcheck="false" placeholder="http://localhost:8081"'),
+        T("Signal nu are boți oficiali: trimiterea trece printr-un <b>signal-cli-rest-api</b> pe care îl rulezi tu, cu un număr înregistrat. Vezi README.", "Signal has no official bots: sending goes through a <b>signal-cli-rest-api</b> you run yourself, with a registered number. See the README."))}
+    ${field(T("Numărul care trimite", "Sending number"), input("settings.sig_number", s.sig_number, 'spellcheck="false" placeholder="+40700000000"'))}
+    <label class="f"><span>${T("Destinatari", "Recipients")}</span><input class="field" id="sigTo" spellcheck="false" value="${esc((s.sig_to || []).join(", "))}" placeholder="+40711111111, group.…"></label>
+    <p class="hint">${T("Numere cu prefixul țării sau ID-uri de grup (group.…), separate prin virgulă.", "Numbers with the country code or group IDs (group.…), separated by commas.")}</p>`}
+    <button class="btn" type="button" id="relayTest"><svg class="i"><use href="#t-relay"/></svg>${T("Trimite un mesaj de test", "Send a test message")}</button>
+  </div>
+  <div class="group"><h4>${T("Ce trimite", "What it sends")}</h4>
+    ${toggle("settings.fwd_dm", s.fwd_dm, T("DM-urile primite de radio", "DMs the radio receives"), T("Orice mesaj direct, inclusiv comenzile.", "Every direct message, commands included."))}
+    ${toggle("settings.fwd_positions", s.fwd_positions, T("Pozițiile GPS noi ale membrilor", "Members' new GPS positions"), T("Cu un link spre hartă. Pleacă din rețeaua mesh pe internet.", "With a map link. They leave the mesh for the internet."))}
+    <label class="f"><span>${T("Mesajele de pe canalele", "Messages on the channels")}</span></label>
+    ${!edit.draft.device_id ? `<p class="hint">${T("Alege un radio anume ca să-i alegi canalele.", "Pick a specific radio to choose its channels.")}</p>` : !channels.connected ? `<p class="hint">${NOT_CONNECTED}</p>` :
+      !channels.list.length ? `<p class="hint">${T("Radioul nu are canale.", "The radio has no channels.")}</p>` :
+      `<div class="chips">${channels.list.map(c => `<button type="button" class="chip" data-fchan="${c.idx}" aria-pressed="${fch.includes(c.idx)}">${esc(c.name)}<span class="kind ${c.kind === "private" ? "" : "open"}">${KIND[c.kind]}</span></button>`).join("")}</div>`}
+    <label class="f"><span>${T("Ce trimit boții", "What the bots send")}</span></label>
+    ${others.length ? `<div class="chips">${others.map(b => `<button type="button" class="chip" data-fbot="${b.id}" aria-pressed="${s.fwd_bots.includes(b.id)}">
+      <svg class="i" style="width:14px;height:14px"><use href="#t-${esc(b.type)}"/></svg>${esc(b.name)}</button>`).join("")}</div>
+      <p class="hint">${T("Răspunsurile, alertele și mesajele programate ale boților aleși, după ce pleacă pe radio.", "Replies, alerts and scheduled messages of the bots you pick, once they go on the air.")}</p>`
+      : `<p class="hint">${T("Nu ai alți boți încă.", "You have no other bots yet.")}</p>`}
+    <p class="hint warn">${T("Tot ce alegi aici iese din rețeaua mesh și ajunge pe serverele Telegram sau Signal. Pe Telegram, mesajele boților nu sunt criptate cap-la-cap. Trimite doar ce ești de acord să plece din rețea.",
+      "Everything picked here leaves the mesh and reaches Telegram's or Signal's servers. On Telegram, bot messages are not end-to-end encrypted. Send only what you're fine with leaving the mesh.")}</p>
+    <p class="hint">${T("Merge într-un singur sens: nimic din chat nu ajunge pe radio. Cel mult 60 de mesaje pe oră.", "One way only: nothing from the chat reaches the radio. 60 messages an hour at most.")}</p>
+  </div>`;
+}
+
 /* --- shared: where alerts and scheduled messages go --- */
 const SEARCH = T("Caută în contactele radioului", "Search the radio's contacts");
 const NONE_FOUND = `<p class="hint" style="padding:10px 12px;margin:0">${T("Niciun contact găsit.", "No contact found.")}</p>`;
@@ -745,6 +789,25 @@ function wireExtra() {
       const k = b.dataset.watch; s.watch = s.watch.includes(k) ? s.watch.filter(x => x !== k) : [...s.watch, k]; renderBotBody(); });
     const so = body.querySelector('[data-k="silentOn"]');
     if (so) so.onchange = () => { s.silent_min = so.checked ? (s._silent || 120) : (s._silent = s.silent_min, 0); renderBotBody(); };
+  }
+  if (d.type === "relay") {
+    const toggleIn = (key, v) => { s[key] = s[key].includes(v) ? s[key].filter(x => x !== v) : [...s[key], v]; renderBotBody(); };
+    body.querySelectorAll("[data-fchan]").forEach(b => b.onclick = () => toggleIn("fwd_channels", +b.dataset.fchan));
+    body.querySelectorAll("[data-fbot]").forEach(b => b.onclick = () => toggleIn("fwd_bots", +b.dataset.fbot));
+    body.querySelectorAll("[data-setchat]").forEach(b => b.onclick = () => { s.tg_chat = b.dataset.setchat; renderBotBody(); });
+    if ($("sigTo")) $("sigTo").oninput = e => { e.stopPropagation(); s.sig_to = e.target.value.split(/[\s,;]+/).filter(Boolean); };
+    if ($("findChat")) $("findChat").onclick = async () => {
+      $("findChat").disabled = true;
+      try { tgChats = (await api("/api/admin/relay/chats", { method: "POST", body: { token: s.tg_token } })).chats; renderBotBody(); }
+      catch (err) { if (err.message !== "auth") toast(err.message, true); }
+      finally { if ($("findChat")) $("findChat").disabled = false; }
+    };
+    $("relayTest").onclick = async () => {
+      $("relayTest").disabled = true;
+      try { await api("/api/admin/relay/test", { method: "POST", body: { settings: s } }); toast(T("Trimis. Verifică chat-ul.", "Sent. Check the chat.")); }
+      catch (err) { if (err.message !== "auth") toast(err.message, true); }
+      finally { if ($("relayTest")) $("relayTest").disabled = false; }
+    };
   }
   if (d.type === "schedule") {
     body.querySelectorAll("[data-day]").forEach(b => b.onclick = () => {
